@@ -6,7 +6,7 @@ O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja
 
 ## Veja o sistema funcionando
 
-A aplicação está publicada em: **[lumina-tesouraria.vercel.app](https://lumina-tesouraria.vercel.app)**
+A aplicação está publicada em: **[lumina-financeiro.vercel.app](https://lumina-financeiro.vercel.app)**
 
 Para conhecer o projeto, sem baixar nada:
 
