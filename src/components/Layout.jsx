@@ -355,19 +355,6 @@ export function Layout({ children }) {
               <Badge variant={roleBadgeVariant}>{roleLabel}</Badge>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleNav('/design-system')}
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium border transition-colors lumina-focus ${
-                meta.id === 'design-system'
-                  ? 'bg-[#E3EEE8] border-[#1E5B50] text-[#17483F]'
-                  : 'bg-white border-[#E5EBE7] text-[#5C6B63] hover:text-[#202D29]'
-              }`}
-            >
-              <Palette className="w-4 h-4" strokeWidth={1.75} />
-              <span className="hidden xl:inline">Design System</span>
-            </button>
-
             {isTesoureira &&
               meta.id !== 'novo' &&
               meta.id !== 'editar' &&
