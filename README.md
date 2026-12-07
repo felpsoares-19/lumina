@@ -39,4 +39,4 @@ Não coloque senhas, tokens, chaves de API, credenciais de demonstração, dados
 
 ## Contexto acadêmico
 
-Projeto desenvolvido no curso Técnico em Informática para Internet integrado ao Ensino Médio do SENAI. A documentação serve como base para estudos de caso e para planejar melhorias incrementais; não é uma declaração de conformidade contábil, jurídica ou de segurança.
+Projeto desenvolvido durante o curso Técnico em Informática para Internet integrado ao Ensino Médio do SENAI. A documentação serve como base para estudos de caso e para planejar melhorias incrementais; não é uma declaração de conformidade contábil, jurídica ou de segurança.
