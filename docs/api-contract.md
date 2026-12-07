@@ -1,33 +1,41 @@
-# Contrato de API e RBAC — Lumina (Reconstrução)
+# Resumo da API — Lumina
 
-## 1. Autenticação e Perfis (RBAC)
+Este documento descreve as rotas encontradas no código de `main`; não é uma garantia de que a API esteja implantada ou pronta para produção. A implementação de negócio usa atualmente armazenamento em memória. Consulte as ressalvas em [Visão geral](visao-geral.md).
 
-Dois perfis separados desde a primeira entrega:
+## Autenticação e perfis
 
-- `tesoureira`: registra e edita lançamentos (individuais e coletivos), cadastra/edita membros, envia e vincula comprovantes, consulta dashboard e relatórios. **Não** altera conferência/transferência para o PROMESSA MAIS nem conclui o fechamento mensal.
-- `fechamento`: consulta todas as telas e relatórios, marca/desmarca lançamentos como `transferido` para o PROMESSA MAIS, informa o total externo do sistema oficial e conclui o fechamento mensal. **Não** cria/edita lançamentos ou membros.
+- `tesoureira`: pode gerenciar membros e lançamentos e enviar/vincular comprovantes.
+- `fechamento`: pode marcar lançamentos transferidos e registrar/concluir a conciliação mensal.
+- Rotas `/api/*` exigem `Authorization: Bearer <token>`, exceto health e endpoints de login.
+- A implementação contém `POST /api/auth/login`, `POST /api/auth/demo-login` e `GET /api/auth/me`. O modo demo é destinado a dados sintéticos; não deve ser usado com informações reais.
 
-Todas as rotas `/api/*` (exceto `/api/health`, `/api/auth/login` e `/api/auth/demo-login`) exigem header `Authorization: Bearer <token>`.
+## Rotas
 
-### Endpoints de Auth
-- `POST /api/auth/login` — `{ email, senha }` → `{ token, user: { id, nome, email, role } }`
-- `POST /api/auth/demo-login` — `{ role: "tesoureira" | "fechamento" }` (habilitado apenas em modo sintético/teste) → `{ token, user }`
-- `GET /api/auth/me` — `{ user }`
+| Método e rota | Ação |
+|---|---|
+| `GET /api/health` | Verifica a API e informa o modo de armazenamento. |
+| `POST /api/auth/login` | Autentica usuário e retorna token e perfil. |
+| `POST /api/auth/demo-login` | Emite acesso de demonstração no modo sintético. |
+| `GET /api/auth/me` | Retorna os dados do usuário autenticado. |
+| `GET /api/dashboard?month=YYYY-MM` | Retorna resumo e dados do dashboard do mês. |
+| `GET /api/members?q=&status=` | Consulta membros, com busca e filtro de situação. |
+| `POST /api/members` | Cria membro (papel `tesoureira`). |
+| `PATCH /api/members/:id` | Atualiza membro (papel `tesoureira`). |
+| `GET /api/transactions?...` | Consulta lançamentos com filtros de período, busca, tipo, forma de pagamento e transferência. |
+| `POST /api/transactions` | Cria lançamento; validações e possíveis duplicidades são tratadas pela API. |
+| `PATCH /api/transactions/:id` | Atualiza lançamento. |
+| `PATCH /api/transactions/:id/transfer` | Marca ou desmarca transferência (papel `fechamento`). |
+| `GET /api/receipts?q=&linked=` | Consulta comprovantes e vínculos. |
+| `POST /api/receipts` | Recebe metadados e conteúdo base64 de comprovante. |
+| `PATCH /api/receipts/:id/link` | Altera o vínculo de um comprovante. |
+| `GET /api/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` | Retorna totais, agrupamento por categoria e lançamentos do período. |
+| `GET /api/reconciliation?month=YYYY-MM` | Retorna resumo de conciliação, diferenças, pendências e registros de auditoria. |
+| `POST /api/reconciliation/close` | Registra/conclui o fechamento (papel `fechamento`). |
 
-## 2. Endpoints de Negócio
+## Relatório e armazenamento
 
-- `GET /api/health` → `{ ok: true, storage: "memory" | "postgres" }`
-- `GET /api/dashboard?month=YYYY-MM` → `{ month, summary, previousSummary, sixMonths, categories, recent }`
-- `GET /api/members?q=&status=todos|ativos|inativos` → `{ total, activeCount, members }`
-- `POST /api/members` (`tesoureira`) → `{ nome, telefone, ativo, obs }`
-- `PATCH /api/members/:id` (`tesoureira`) → atualiza membro
-- `GET /api/transactions?month=YYYY-MM&q=&tipo=&formaPagamento=&transferido=&start=&end=` → `{ totals, transactions }`
-- `POST /api/transactions` (`tesoureira`) → cria lançamento com validação de valor, data, membro/coletivo e detecção de duplicidade (`409` com `code: "POSSIBLE_DUPLICATE"` quando `confirmDuplicate` não for `true`)
-- `PATCH /api/transactions/:id` (`tesoureira`) → edita lançamento e grava trilha de auditoria
-- `PATCH /api/transactions/:id/transfer` (`fechamento`) → `{ transferido: boolean }`
-- `GET /api/receipts?q=&linked=todos|vinculados|sem-vinculo` → `{ receipts }`
-- `POST /api/receipts` (`tesoureira`) → `{ nome, data, tipoArquivo, tamanho, contentBase64, lancamentoId }`
-- `PATCH /api/receipts/:id/link` (`tesoureira`) → `{ lancamentoId }`
-- `GET /api/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` → `{ start, end, totals, byCategory, transactions }` (somente prestação de contas/PDF; sem exportação CSV)
-- `GET /api/reconciliation?month=YYYY-MM` → `{ month, luminaReceitas, luminaDespesas, externalSystemTotal, difference, pendingTransfer, missingReceipts, unlinkedReceiptsCount, closed, closedAt, closedBy, byPaymentMethod, auditLogs }`
-- `POST /api/reconciliation/close` (`fechamento`) → `{ month, externalSystemTotal, note, confirmWithDivergence }`
+Não encontrei rota de exportação CSV ou geração de PDF na API. A interface monta o CSV no navegador e abre a impressão do navegador; salvar como PDF depende dessa função do navegador.
+
+As rotas listadas operam sobre o store em memória no código atual. Embora haja configuração para PostgreSQL, isso não significa que as entidades financeiras sejam gravadas no banco. Não use a API com dados reais até a persistência e as configurações de segurança serem implementadas e verificadas.
+
+Para os detalhes de parâmetros, validações e formatos de resposta, consulte a implementação em `api/app.js` e os testes em `tests/`; este resumo não substitui um contrato OpenAPI versionado.

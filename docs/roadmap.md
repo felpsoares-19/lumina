@@ -1,47 +1,46 @@
-# Roadmap inicial do Lumina
+# Roadmap do Lumina
 
-Este é o plano que pretendo usar para evoluir o projeto. As prioridades e os esforços são estimativas iniciais para desenvolvimento solo: **baixo** significa uma alteração pequena; **médio**, um fluxo com mais de uma parte; e **alto**, uma mudança transversal que ainda depende de decisões ou infraestrutura.
+Este roadmap é meu plano para evoluir o projeto. Os itens abaixo distinguem o que já aparece no código do que ainda precisa ser implementado, testado ou confirmado em produção. **Baixo** significa alteração pequena; **médio**, um fluxo com mais de uma parte; **alto**, uma mudança transversal ou dependente de infraestrutura.
 
-## P0 — reduzir o risco no fechamento
+## P0 — tornar seguro validar com dados reais
 
-| Item | Resultado que quero | Esforço estimado |
-|---|---|---|
-| Conciliação mensal | Informar o total conferido no PROMESSA MAIS, comparar com o total do Lumina e mostrar a diferença e os lançamentos considerados. | Médio |
-| Situação do lançamento | Distinguir situações como recebido/pendente e transferido/não transferido, com filtros e totais coerentes. | Médio |
-| Validação de lançamento | Avisar sobre valor fora de uma faixa configurável, data inesperada e possível duplicidade; explicar o motivo e permitir confirmação quando o caso for legítimo. | Médio |
-| Confirmação do fechamento | Mostrar resumo por categoria e forma de pagamento antes de marcar o mês como conferido, sem esconder pendências. | Médio |
+| Item | Resultado que quero | Situação no código | Esforço estimado |
+|---|---|---|---|
+| Persistência de negócio | Salvar membros, lançamentos, comprovantes, fechamentos e auditoria em PostgreSQL, com migrações e tratamento de falhas. | O store de negócio é em memória; `pg` e verificação de conexão não bastam para persistir. | Alto |
+| Credenciais e login | Eliminar credenciais padrão embutidas, definir usuários por configuração segura, revisar modo demo e restringir login em produção. | Há login JWT e papéis, mas configuração de produção precisa ser endurecida e testada. | Alto |
+| Implantação e configuração | Validar build/deploy da Vercel, segredos, comportamento serverless e conexão de banco; documentar rollback. | Há `vercel.json`; deployment atual ainda não foi confirmado. | Médio |
+| Dependências vulneráveis | Revisar avisos do npm, identificar versões corrigidas e atualizar/testar em mudanças controladas. | `npm audit` reportou 8 avisos no lockfile, incluindo 2 dependências de produção; não apliquei correções automáticas. | Médio |
+| Testes de integração persistente | Testar criação, edição, conciliação e recuperação de dados após reinício usando banco de teste. | A suíte atual usa stores em memória; execução local precisa ser repetida após instalar dependências. | Médio |
 
-## P1 — facilitar o uso diário
+## P1 — completar os fluxos já prototipados
 
-| Item | Resultado que quero | Esforço estimado |
-|---|---|---|
-| Comprovante ligado ao lançamento | Abrir o comprovante a partir do registro correspondente e encontrá-lo com facilidade. | Médio |
-| Exportação para conferência | Gerar CSV ou formato equivalente com colunas que eu possa mapear ao fluxo do PROMESSA MAIS. Não vou presumir uma integração automática sem confirmar API e permissões. | Médio |
-| Ofertório coletivo | Registrar uma entrada coletiva sem inventar um membro individual. | Baixo |
-| Prestação de contas | Confirmar a geração de PDF e apresentar período, totais, categorias e detalhes por membro quando couber. | Médio |
-| Feedback e consistência | Revisar contadores e mensagens de sucesso/erro; fazer os números refletirem os registros atuais. | Baixo |
+| Item | Resultado que quero | Situação no código | Esforço estimado |
+|---|---|---|---|
+| Comprovantes duráveis | Guardar arquivo em storage apropriado, validar tipo/tamanho no servidor e manter o vínculo após reinício. | Upload e vínculo existem; o conteúdo fica em memória. | Alto |
+| Relatórios confiáveis | Conferir totais por período/categoria/membro, exportação CSV e impressão/PDF no navegador. | CSV client-side e impressão existem; não encontrei endpoint CSV nem geração server-side de PDF. | Médio |
+| Conciliação com trilha persistente | Preservar total externo, diferença, quem fechou, quando e as alterações mesmo após reinício. | Fluxo e trilha aparecem no backend, mas dependem do store volátil. | Médio |
+| Usabilidade com a tesoureira | Validar linguagem, quantidade de passos, ofertório coletivo e compreensão de erros em celular. | Interface implementada; avaliação de uso da reconstrução ainda pendente. | Médio |
 
 ## P2 — continuidade e governança
 
-| Item | Resultado que quero | Esforço estimado |
-|---|---|---|
-| Perfis de usuário | Separar permissões de lançamento, consulta, edição e administração conforme as responsabilidades reais. | Alto |
-| Histórico de auditoria | Registrar quem criou, alterou ou excluiu um lançamento, quando e quais campos mudaram. | Alto |
-| Backup e recuperação | Documentar e testar como exportar e restaurar registros, definindo responsável e periodicidade. | Médio |
-| Acessibilidade | Testar teclado, rótulos, contraste, mensagens de validação e uso em celular com pessoas reais. | Médio |
-| Medidas do fluxo | Acompanhar tempo de lançamento e fechamento, pendências e divergências usando dados sintéticos ou anonimizados. | Médio |
+| Item | Resultado que quero | Situação | Esforço estimado |
+|---|---|---|---|
+| Perfis e administração de usuários | Definir ciclo de vida de contas e responsabilidades sem usuários fixos no código. | Existem dois papéis, sem gestão completa de contas. | Alto |
+| Backup e recuperação | Definir exportação, periodicidade, responsável e teste de restauração. | Ainda precisa ser implementado e testado com banco persistente. | Médio |
+| Auditoria durável | Consultar alterações por usuário, entidade e período. | Trilha existe em memória; não há persistência ou endpoint dedicado de consulta identificado. | Médio |
+| Acessibilidade | Testar teclado, rótulos, contraste, mensagens e uso em celular com pessoas reais. | Não avaliada formalmente. | Médio |
+
+## Critério para considerar o projeto apto a um piloto
+
+- Lançamentos e comprovantes continuam disponíveis depois de reiniciar o serviço e em mais de uma instância.
+- Nenhuma credencial de demonstração ou modo sintético pode liberar acesso a dados reais.
+- Os papéis são validados no backend, com contas administráveis e variáveis de produção configuradas.
+- Build, testes e implantação foram executados e verificados; os testes cobrem persistência e conciliação.
+- Tesoureira e responsável pelo fechamento conseguem completar o fluxo com dados fictícios e explicar as pendências/diferenças.
 
 ## Ordem que pretendo seguir
 
-1. Recuperar ou reconstruir o código e conectá-lo corretamente ao GitHub; confirmar stack, comandos, testes e raiz de build da Vercel.
-2. Confirmar com a tesouraria os estados, regras para dízimo, ofertório coletivo, comprovantes e fechamento.
-3. Implementar as validações e estados, com testes.
-4. Construir conciliação e exportação em ambiente de teste e comparar um mês fictício com uma planilha de referência.
-5. Validar PDF e anexos; depois avançar em permissões, auditoria e backup.
-
-## Critérios que vou usar para o P0
-
-- O fechamento explica o total do Lumina, o total externo informado e a diferença entre eles.
-- Cada lançamento pode ser identificado como pendente ou concluído na transferência.
-- Os avisos de possível duplicidade, valor ou data explicam o motivo e não escondem o registro.
-- Os testes cobrem PIX individual, dinheiro, ofertório coletivo, despesa e correção de lançamento em ambiente seguro.
+1. Corrigir persistência e autenticação antes de testar com informações reais.
+2. Validar implantação e configurar banco/segredos em ambiente de teste.
+3. Testar anexos, relatórios e conciliação após reinício.
+4. Fazer avaliação de usabilidade, corrigir os erros encontrados e só então planejar um piloto controlado.
