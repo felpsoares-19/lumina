@@ -1,42 +1,42 @@
 # Lumina
 
-Aplicação web de gestão financeira para uma igreja. O projeto busca ajudar a tesouraria a registrar receitas e despesas ao longo do mês e facilitar o fechamento e a conferência financeira.
+O Lumina é um projeto pessoal meu: um sistema web para organizar a gestão financeira da igreja e facilitar o trabalho da tesouraria. Minha ideia é registrar entradas e despesas ao longo do mês e deixar a conferência mensal mais clara.
 
-> **Estado do repositório:** em 4 de dezembro de 2026, este repositório contém a documentação inicial, mas ainda não contém o código-fonte da aplicação. O site está publicado na Vercel; os comandos de instalação, execução e testes só devem ser documentados depois que o código e sua configuração forem conectados a este repositório.
+> **Estado atual:** este repositório ainda contém a documentação, mas não o código-fonte da aplicação. A Vercel mantém um deployment anterior; o último build iniciado a partir do GitHub falhou porque a aplicação não estava no repositório. Estou preparando a recuperação ou reconstrução do código antes de voltar a publicar alterações.
 
-**Aplicação publicada:** [lumina-zeta-gold.vercel.app](https://lumina-zeta-gold.vercel.app)
+**Aplicação publicada anteriormente:** [lumina-zeta-gold.vercel.app](https://lumina-zeta-gold.vercel.app)
 
-## Problema que o projeto aborda
+## Por que comecei este projeto
 
-Antes do Lumina, os registros eram feitos em uma lista de WhatsApp, sem datas ou organização. No fim do mês, uma segunda pessoa transcrevia manualmente cada lançamento para o sistema oficial da denominação, conferindo as telas uma a uma. Um dos problemas relatados foi uma diferença de R$ 1.532,00 entre os sistemas, associada a apelidos, erros de digitação e lançamentos não transferidos.
+Antes do Lumina, os registros financeiros da igreja ficavam em uma lista de WhatsApp, sem datas ou organização. No fim do mês, alguém precisava conferir e transcrever os lançamentos para o sistema oficial da denominação, o PROMESSA MAIS. Já houve uma diferença relatada de R$ 1.532,00 entre os sistemas, associada a apelidos, valores digitados incorretamente e lançamentos que não foram transferidos.
 
-O Lumina foi concebido para apoiar a tesoureira, que não é especialista em tecnologia, no registro cotidiano de dízimos, ofertas, doações e despesas. A conferência e a transferência para o sistema oficial continuam sendo feitas manualmente.
+Quero que o Lumina ajude a tesouraria a registrar dízimos, ofertas, doações e despesas de um jeito simples, organizado e fácil de conferir. Ele não substitui o sistema oficial: a transferência ainda é manual.
 
-## Funcionalidades observadas
+## O que observei na versão anterior
 
-- Visão geral de receitas, despesas, saldo e lançamentos recentes.
+- Início com receitas, despesas, saldo e lançamentos recentes.
 - Cadastro de membros.
-- Registro de receitas e despesas com categoria, valor, data e forma de pagamento.
-- Consulta mensal com busca e filtros por tipo de lançamento e forma de pagamento.
+- Lançamento de receitas e despesas com categoria, valor, data e forma de pagamento.
+- Consulta mensal com busca e filtros.
 - Tela de comprovantes com seleção de arquivo e busca.
-- Relatório por intervalo de datas, com totais e lista de lançamentos; a tela exibe uma opção de PDF.
+- Relatório por período, com totais e lista de lançamentos; a tela mostrava uma opção de PDF.
 
-A documentação registra apenas o comportamento observado na avaliação; não presume que a exportação, os anexos ou outros recursos tenham sido validados em produção.
+Esses pontos vêm de uma avaliação exploratória da interface. A geração efetiva de PDF e a associação dos comprovantes a lançamentos não foram confirmadas.
 
 ## Documentação
 
-- [Visão geral do produto](docs/visao-geral.md)
+- [Visão geral do projeto](docs/visao-geral.md)
 - [Estudo de caso e avaliação inicial](docs/estudo-de-caso.md)
-- [Roadmap priorizado](docs/roadmap.md)
+- [Roadmap que pretendo seguir](docs/roadmap.md)
 
 ## Tecnologias e execução
 
-A aplicação publicada está hospedada na Vercel. O código-fonte e os arquivos de configuração ainda não estão neste repositório, portanto a stack, os requisitos, os comandos para rodar localmente e os testes automatizados **ainda não foram confirmados**. Esta seção deve ser atualizada após a conexão/importação do projeto da Vercel para o GitHub.
+A versão anterior foi publicada na Vercel e indicava React, Vite e uma API Node/Express com PostgreSQL. Ainda preciso conferir o código recuperado antes de confirmar a estrutura atual, os comandos para executar localmente e os testes.
 
 ## Segurança
 
-Não coloque senhas, tokens, chaves de API, credenciais de demonstração, dados bancários ou comprovantes reais neste repositório. Use variáveis de ambiente para segredos e arquivos de exemplo sem valores sensíveis (por exemplo, `.env.example`) quando o código estiver disponível.
+Não vou colocar senhas, tokens, chaves de API, credenciais, dados bancários, comprovantes reais ou o banco de dados neste repositório. A versão anterior tinha uma credencial de banco fixa no código publicado; vou tratá-la como exposta e substituí-la por uma variável de ambiente antes de reutilizar a conexão. O banco SQLite que apareceu no deployment também não deve ser versionado sem verificar seu conteúdo.
 
-## Contexto acadêmico
+## Sobre o projeto
 
-Projeto desenvolvido durante o curso Técnico em Informática para Internet integrado ao Ensino Médio do SENAI. A documentação serve como base para estudos de caso e para planejar melhorias incrementais; não é uma declaração de conformidade contábil, jurídica ou de segurança.
+Este é um projeto pessoal meu, não um trabalho de curso. Usei ferramentas de IA como apoio de consultoria para organizar a avaliação e a documentação; as decisões sobre o produto e o que vou implementar continuam sendo minhas.

@@ -1,53 +1,56 @@
 # Visão geral do Lumina
 
-## Propósito
+## Meu objetivo
 
-O Lumina é um aplicativo web de gestão financeira para apoiar os registros cotidianos da tesouraria de uma igreja. A meta é substituir anotações dispersas por lançamentos organizados, que possam ser consultados e conferidos no fechamento do mês.
+O Lumina é um projeto pessoal meu para ajudar na organização financeira da igreja. Quero substituir registros espalhados por lançamentos que possam ser consultados e conferidos no fechamento do mês.
 
-A aplicação não substitui o sistema oficial da denominação, chamado PROMESSA MAIS no contexto deste estudo. O fluxo atual prevê que uma segunda pessoa transfira manualmente os lançamentos para esse sistema.
+O Lumina não substitui o sistema oficial da denominação, chamado PROMESSA MAIS. Hoje, outra pessoa confere os lançamentos e transfere cada um manualmente para esse sistema.
 
-## Usuários e contexto
+Usei ferramentas de IA como apoio de consultoria para organizar a avaliação e esta documentação. A direção do projeto e as decisões de produto são minhas.
 
-- **Tesoureira:** pessoa leiga em tecnologia que recebe comprovantes de PIX e registra valores em dinheiro, como dízimos e ofertório, além de despesas.
-- **Pessoa responsável pelo fechamento:** confere os registros do mês e transfere cada lançamento para o sistema oficial.
+## Para quem estou pensando o sistema
 
-O fluxo deve ser simples, tolerante a erros comuns e compreensível sem treinamento técnico. A qualidade dos registros é importante porque apelidos, valores digitados incorretamente e itens não transferidos já foram associados a divergências entre os sistemas.
+A usuária principal é a tesoureira, que não é especialista em tecnologia. Durante o mês, ela registra comprovantes de PIX, valores recebidos em dinheiro — como dízimos e ofertório — e despesas. Outra pessoa faz o fechamento e transfere os dados ao sistema oficial.
 
-## Fluxo de trabalho pretendido
+Quero que os registros sejam simples de fazer e fáceis de conferir. Apelidos, valores digitados incorretamente e lançamentos não transferidos já foram associados a uma divergência de R$ 1.532,00 entre os sistemas.
 
-1. Durante o mês, registrar receitas e despesas com data, categoria, valor e, quando aplicável, membro e forma de pagamento.
-2. Consultar os registros e os comprovantes associados.
-3. No fechamento, revisar os lançamentos, comparar os totais e transferir os dados para o PROMESSA MAIS.
-4. Guardar um relatório de prestação de contas e identificar itens ainda não conferidos ou transferidos.
+## Fluxo que quero apoiar
 
-Os passos 3 e 4 são objetivos de produto; a avaliação inicial não encontrou conciliação com um total externo nem indicação de transferência para o sistema oficial.
+1. Registrar receitas e despesas com data, categoria, valor e, quando se aplicar, membro e forma de pagamento.
+2. Consultar os lançamentos e encontrar os comprovantes relacionados.
+3. No fechamento, revisar os registros, comparar os totais e identificar o que ainda falta transferir ao PROMESSA MAIS.
+4. Gerar um relatório de prestação de contas e manter claras as pendências.
 
-## Telas observadas
+A avaliação inicial encontrou consulta e totais internos, mas não encontrou conciliação com um total externo nem indicação de quais lançamentos foram transferidos. Essas são melhorias que quero considerar, não funcionalidades que estou afirmando já existirem.
 
-| Tela | O que foi observado |
+## Telas que avaliei
+
+| Tela | O que observei |
 |---|---|
 | Início | Totais de receitas, despesas e saldo dos últimos seis meses, gráfico de fluxo e lançamentos recentes. |
 | Lançamento | Alternância entre receita e despesa; seleção de membro e categoria; valor, data, forma de pagamento e observações. |
-| Membros | Cadastro por nome e busca; no ambiente de teste não havia membros antes da avaliação. |
+| Membros | Cadastro e busca pelo nome; não havia membros cadastrados antes do teste. |
 | Consulta | Navegação por mês, busca, filtros para receitas/despesas e formas de pagamento, e totais mensais. |
-| Comprovantes | Seleção de arquivo e busca por nome ou data; não foi possível confirmar ligação direta do comprovante com um lançamento. |
-| Relatório | Intervalo de datas, totais de receitas, despesas e saldo, lista de lançamentos e botão identificado como PDF. A exportação em si não foi confirmada. |
+| Comprovantes | Seleção de arquivo e busca por nome ou data; não confirmei vínculo direto entre comprovante e lançamento. |
+| Relatório | Intervalo de datas, totais de receitas, despesas e saldo, lista de lançamentos e botão de PDF; não confirmei que o arquivo foi gerado. |
 
-## Dados importantes para o domínio
+## Dados e categorias observados
 
-Os campos observados no formulário de lançamento incluem tipo (receita/despesa), membro, categoria, valor, data, forma de pagamento e observações. As formas exibidas são PIX, Dinheiro e Boleto; as categorias exibidas para receita incluem Dízimo, Oferta e Doação Especial.
+No formulário vi os campos tipo (receita/despesa), membro, categoria, valor, data, forma de pagamento e observações. As formas de pagamento exibidas eram PIX, Dinheiro e Boleto; as categorias de receita incluíam Dízimo, Oferta e Doação Especial.
 
-A avaliação não encontrou um campo visível de situação (por exemplo, recebido/pendente) nem de transferência ao sistema oficial. Isso é uma oportunidade de melhoria, não uma descrição de funcionalidade já existente.
+Não encontrei um campo visível para situação do recebimento (por exemplo, recebido/pendente) ou para indicar transferência ao sistema oficial. Quero avaliar esses estados sem confundi-los com o que já está implementado.
 
-## Princípios de produto sugeridos
+## Princípios que quero seguir
 
-- Priorizar texto claro, poucos passos e feedback visível para uma usuária não técnica.
-- Evitar depender de memória ou de apelidos digitados livremente para reconhecer membros.
-- Tornar explícitos data, valor, forma de pagamento, situação e vínculo com comprovante.
-- Apoiar o fechamento mensal com totais verificáveis, divergências destacadas e uma lista de pendências.
-- Manter rastreabilidade suficiente para entender quem criou ou alterou um registro.
-- Proteger dados financeiros e nunca incluir credenciais ou comprovantes reais em commits.
+- Deixar os textos claros, reduzir passos e mostrar feedback fácil de entender.
+- Evitar depender de apelidos digitados livremente para identificar membros.
+- Tornar explícitos data, valor, forma de pagamento, situação e vínculo com comprovantes.
+- Apoiar o fechamento com totais conferíveis, diferenças destacadas e pendências visíveis.
+- Manter informação suficiente para saber quem criou ou alterou um registro.
+- Proteger dados financeiros e não versionar credenciais ou comprovantes reais.
 
 ## Estado técnico
 
-No momento em que esta documentação foi escrita, o repositório GitHub continha somente o README inicial. A aplicação estava acessível por uma implantação na Vercel, mas não havia código-fonte no clone para confirmar linguagem, framework, estrutura, armazenamento de dados, comandos ou testes. Atualizar estes detalhes depois da importação/conexão do código-fonte.
+O repositório GitHub `felpsoares-19/lumina` está conectado à Vercel, mas ainda não tem o código-fonte da aplicação. A listagem do deployment anterior revelou pistas de uma aplicação React/Vite com API Node/Express e PostgreSQL, mas o fonte completo não pôde ser recuperado por esta sessão. O último build iniciado pelo GitHub falhou com `vite: command not found`, pois o repositório não continha o app. Preciso confirmar a estrutura e o Root Directory da Vercel antes de publicar novamente.
+
+O snapshot antigo também continha um arquivo SQLite e uma credencial de banco fixa no código. Não incluí esses itens no GitHub; a credencial deve ser considerada exposta e substituída antes de voltar a usar a conexão. Ainda não fiz a rotação.
