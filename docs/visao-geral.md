@@ -32,7 +32,7 @@ A avaliação inicial encontrou consulta e totais internos, mas não encontrou c
 | Membros | Cadastro e busca pelo nome; não havia membros cadastrados antes do teste. |
 | Consulta | Navegação por mês, busca, filtros para receitas/despesas e formas de pagamento, e totais mensais. |
 | Comprovantes | Seleção de arquivo e busca por nome ou data; não confirmei vínculo direto entre comprovante e lançamento. |
-| Relatório | Intervalo de datas, totais de receitas, despesas e saldo, lista de lançamentos e botão de PDF; não confirmei que o arquivo foi gerado. |
+| Relatório | Intervalo de datas, totais de receitas, despesas e saldo, lista de lançamentos e botão de PDF. |
 
 ## Dados e categorias observados
 
