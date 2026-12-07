@@ -7,7 +7,7 @@ Este roadmap é meu plano para evoluir o projeto. Os itens abaixo distinguem o q
 | Item | Resultado que quero | Situação no código | Esforço estimado |
 |---|---|---|---|
 | Persistência de negócio | Salvar membros, lançamentos, comprovantes, fechamentos e auditoria em PostgreSQL, com migrações e tratamento de falhas. | O store de negócio é em memória; `pg` e verificação de conexão não bastam para persistir. | Alto |
-| Credenciais e login | Eliminar credenciais padrão embutidas, definir usuários por configuração segura, revisar modo demo e restringir login em produção. | Há login JWT e papéis, mas configuração de produção precisa ser endurecida e testada. | Alto |
+| Credenciais e autorização | Restringir cadastro, atribuir papéis por convite/aprovação e impedir que alguém se autoatribua `fechamento`; revisar força de senha, rate limit e sessões. | O cadastro é público e aceita o papel enviado pelo cliente, inclusive `fechamento`. | Alto |
 | Implantação e configuração | Validar build/deploy da Vercel, segredos, comportamento serverless e conexão de banco; documentar rollback. | Há `vercel.json`; deployment atual ainda não foi confirmado. | Médio |
 | Dependências vulneráveis | Revisar avisos do npm, identificar versões corrigidas e atualizar/testar em mudanças controladas. | `npm audit` reportou 8 avisos no lockfile, incluindo 2 dependências de produção; não apliquei correções automáticas. | Médio |
 | Testes de integração persistente | Testar criação, edição, conciliação e recuperação de dados após reinício usando banco de teste. | A suíte atual usa stores em memória; execução local precisa ser repetida após instalar dependências. | Médio |

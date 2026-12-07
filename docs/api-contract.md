@@ -6,8 +6,8 @@ Este documento descreve as rotas encontradas no código de `main`; não é uma g
 
 - `tesoureira`: pode gerenciar membros e lançamentos e enviar/vincular comprovantes.
 - `fechamento`: pode marcar lançamentos transferidos e registrar/concluir a conciliação mensal.
-- Rotas `/api/*` exigem `Authorization: Bearer <token>`, exceto health e endpoints de login.
-- A implementação contém `POST /api/auth/login`, `POST /api/auth/demo-login` e `GET /api/auth/me`. O modo demo é destinado a dados sintéticos; não deve ser usado com informações reais.
+- Rotas `/api/*` exigem `Authorization: Bearer <token>`, exceto health, login e cadastro.
+- A implementação contém `POST /api/auth/login`, `POST /api/auth/register` e `GET /api/auth/me`. O cadastro é público e permite que a pessoa solicite `tesoureira` ou `fechamento`; como este último papel pode concluir a conciliação, a atribuição precisa ser controlada antes de expor o sistema.
 
 ## Rotas
 
@@ -15,7 +15,7 @@ Este documento descreve as rotas encontradas no código de `main`; não é uma g
 |---|---|
 | `GET /api/health` | Verifica a API e informa o modo de armazenamento. |
 | `POST /api/auth/login` | Autentica usuário e retorna token e perfil. |
-| `POST /api/auth/demo-login` | Emite acesso de demonstração no modo sintético. |
+| `POST /api/auth/register` | Cria conta e retorna token; atualmente aceita papel informado no cadastro. |
 | `GET /api/auth/me` | Retorna os dados do usuário autenticado. |
 | `GET /api/dashboard?month=YYYY-MM` | Retorna resumo e dados do dashboard do mês. |
 | `GET /api/members?q=&status=` | Consulta membros, com busca e filtro de situação. |

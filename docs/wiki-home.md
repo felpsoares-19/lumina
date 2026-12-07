@@ -2,7 +2,7 @@
 
 O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja. Esta página serve como ponto de entrada para a documentação mantida no próprio repositório.
 
-> **Atenção:** o código atual ainda usa armazenamento em memória para as operações financeiras. Não use com dados reais. A existência de telas e rotas de conciliação não comprova persistência, segurança ou funcionamento da implantação.
+> **Atenção:** as operações financeiras ainda usam armazenamento em memória e o cadastro público permite que a própria pessoa escolha o perfil `fechamento`. Não exponha o sistema nem use dados reais até corrigir persistência e autorização. A existência de telas e rotas não comprova funcionamento da implantação.
 
 ## Comece por aqui
 
@@ -21,6 +21,6 @@ O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja
 
 ## Estado confirmado
 
-A branch `main` contém uma reconstrução com dashboard, lançamentos, membros, comprovantes, relatórios, exportação CSV no navegador e uma tela de conciliação. As rotas de negócio usam um store em memória; a configuração do cliente PostgreSQL ainda não resulta em persistência financeira no banco.
+A branch `main` contém uma reconstrução com dashboard, lançamentos, membros, comprovantes, relatórios, exportação CSV no navegador e uma tela de conciliação. O PostgreSQL pode armazenar contas de usuário, mas as rotas financeiras continuam usando um store em memória. O cadastro aberto também permite solicitar permissões de fechamento.
 
 A Wiki nativa do GitHub está habilitada nas configurações do repositório, mas ainda precisa ser inicializada com uma primeira página. Até isso acontecer, mantenho os documentos dentro de `docs/` para que o conteúdo permaneça versionado junto com o código.

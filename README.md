@@ -4,7 +4,7 @@ O Lumina é um projeto pessoal meu: um sistema web para organizar a gestão fina
 
 > **Estado do código:** o `main` contém uma reconstrução em React/Vite e uma API Node/Express, com telas de lançamentos, membros, comprovantes, relatórios e conciliação. Isso descreve o código neste repositório; não confirma que a implantação publicada esteja funcionando nem que os dados sejam persistidos corretamente.
 >
-> **Importante:** o armazenamento usado pelas rotas de negócio é em memória e vem com dados sintéticos. A conexão PostgreSQL ainda não representa persistência funcional dos lançamentos. Os dados podem se perder ao reiniciar ou variar entre instâncias. Não use esta versão para registrar dados financeiros reais até a persistência e a segurança serem verificadas.
+> **Importante:** o armazenamento usado pelas rotas de negócio é em memória e vem com dados sintéticos. A conexão PostgreSQL ainda não representa persistência funcional dos lançamentos. Os dados podem se perder ao reiniciar ou variar entre instâncias. Além disso, o cadastro é público e deixa a própria pessoa escolher o perfil, inclusive `fechamento`. Não use esta versão com dados financeiros reais nem a exponha publicamente até corrigir persistência e autorização.
 
 **Aplicação anteriormente publicada:** [lumina-zeta-gold.vercel.app](https://lumina-zeta-gold.vercel.app) (o estado atual do deployment precisa ser confirmado separadamente).
 
@@ -23,7 +23,7 @@ Quero que o Lumina ajude a tesouraria a registrar dízimos, ofertas, doações e
 - Cadastro, consulta e vínculo de comprovantes a lançamentos.
 - Relatórios por período, com exportação CSV no navegador e opção de impressão do navegador (o botão de impressão não é geração de PDF no servidor).
 - Tela de conciliação com total externo, diferença, pendências e registro de fechamento.
-- Perfis de interface/API previstos para tesouraria e fechamento.
+- Cadastro de contas e rotas protegidas por perfil; atualmente, porém, o cadastro aberto permite que a própria pessoa solicite o perfil `fechamento`.
 
 A presença de telas e rotas não comprova persistência, segurança de produção, funcionamento no deployment ou validação com a tesoureira. Consulte as ressalvas em [Visão geral](docs/visao-geral.md) e [Estudo de caso](docs/estudo-de-caso.md).
 
@@ -68,7 +68,7 @@ O GitHub confirma que a Wiki está habilitada, mas ela ainda não tem páginas. 
 
 ## Segurança e dados
 
-Não vou colocar senhas, tokens, chaves de API, credenciais de banco, dados bancários, comprovantes reais ou bases de dados neste repositório. Use valores próprios e fortes nas variáveis de ambiente; não reutilize credenciais que apareceram em versões antigas. Os dados presentes no modo em memória são exemplos sintéticos. Mesmo com essas precauções, esta reconstrução ainda não deve receber dados financeiros reais enquanto armazenamento persistente, autenticação e implantação não forem revisados.
+Não vou colocar senhas, tokens, chaves de API, credenciais de banco, dados bancários, comprovantes reais ou bases de dados neste repositório. Use valores próprios e fortes nas variáveis de ambiente; não reutilize credenciais que apareceram em versões antigas. O banco pode persistir contas de usuário, mas os registros financeiros continuam em memória. Como o cadastro público permite autoatribuir permissões de fechamento, esta versão não deve ser exposta publicamente nem receber dados reais até essa regra, a persistência e a implantação serem revisadas.
 
 ## Sobre o projeto
 
