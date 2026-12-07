@@ -6,7 +6,7 @@ O Lumina é um projeto pessoal meu: um sistema web para organizar a gestão fina
 >
 > **Importante:** o acesso aos dados é por espaço de igreja com código de acesso de 8 caracteres — sem o código, ninguém acessa dados de nenhuma igreja. Ainda não há rate limit no login nem gestão de contas, e o deploy publicado precisa ser validado com as variáveis configuradas antes de uso com dados reais.
 
-**Aplicação publicada:** [lumina-tesouraria.vercel.app](https://lumina-tesouraria.vercel.app)
+**Aplicação publicada:** [lumina-financeiro.vercel.app](https://lumina-financeiro.vercel.app)
 
 ## Por que comecei este projeto
 
