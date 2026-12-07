@@ -11,3 +11,4 @@ uploads/
 comprovantes/
 coverage/
 .DS_Store
+.neon
