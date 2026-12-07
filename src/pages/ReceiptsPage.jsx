@@ -8,7 +8,7 @@ import { Alert } from '../components/ui/Alert';
 import { Modal } from '../components/ui/Modal';
 
 export function ReceiptsPage() {
-  const { isTesoureira } = useAuth();
+  const { user, isTesoureira } = useAuth();
   const { showToast } = useToast();
 
   const [search, setSearch] = useState('');
@@ -314,7 +314,7 @@ export function ReceiptsPage() {
                   Pré-visualização do documento
                 </div>
                 <div>
-                  <span className="text-[#718078]">Instituição:</span> Igreja Evangélica Esperança
+                  <span className="text-[#718078]">Instituição:</span> {user?.churchNome || 'Igreja'}
                 </div>
                 <div>
                   <span className="text-[#718078]">Registro:</span> {viewingReceipt.id.toUpperCase()}

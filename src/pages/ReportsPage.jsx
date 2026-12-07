@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
 import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatBRL, formatDateBR } from '../lib/format';
 import { LuminaLogo } from '../components/ui/LuminaLogo';
 
 export function ReportsPage() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [start, setStart] = useState('2026-12-01');
   const [end, setEnd] = useState('2026-12-31');
@@ -177,7 +179,7 @@ export function ReportsPage() {
                 Relatório de Prestação de Contas
               </h2>
               <p className="text-[13px] text-[#5C6B63]">
-                Igreja Evangélica Esperança • Tesouraria Local
+                {user?.churchNome || 'Igreja'} • Tesouraria
               </p>
             </div>
           </div>

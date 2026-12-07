@@ -79,7 +79,7 @@ export function LoginPage() {
           <div>
             <h1 className="text-[22px] font-semibold text-[#202D29] tracking-tight">Lumina</h1>
             <p className="text-[13px] text-[#5C6B63]">
-              Gestão Financeira Eclesiástica • Igreja Evangélica Esperança
+              Gestão Financeira Eclesiástica
             </p>
           </div>
         </div>

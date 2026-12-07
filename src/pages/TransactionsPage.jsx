@@ -21,7 +21,7 @@ import { Badge, PaymentBadge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 
 export function TransactionsPage({ selectedMonth, onSelectMonth }) {
-  const { isTesoureira, isFechamento } = useAuth();
+  const { user, isTesoureira, isFechamento } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -730,7 +730,7 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
                   Pré-visualização do documento
                 </div>
                 <div>
-                  <span className="text-[#718078]">Instituição:</span> Igreja Evangélica Esperança
+                  <span className="text-[#718078]">Instituição:</span> {user?.churchNome || 'Igreja'}
                 </div>
                 <div>
                   <span className="text-[#718078]">Autenticação:</span> 9F4A.8821.E03C.2026
