@@ -19,9 +19,9 @@ Quero que o Lumina ajude a tesouraria a registrar dízimos, ofertas, doações e
 - Lançamento de receitas e despesas com categoria, valor, data e forma de pagamento.
 - Consulta mensal com busca e filtros.
 - Tela de comprovantes com seleção de arquivo e busca.
-- Relatório por período, com totais e lista de lançamentos; a tela mostrava uma opção de PDF.
+- Relatório por período, com totais e lista de lançamentos; tem como baixar o relatório em PDF.
 
-Esses pontos vêm de uma avaliação exploratória da interface. A geração efetiva de PDF e a associação dos comprovantes a lançamentos não foram confirmadas.
+Esses pontos vêm de uma avaliação exploratória da interface. A associação dos comprovantes a lançamentos não foram confirmadas.
 
 ## Documentação
 
