@@ -16,42 +16,39 @@ Quero que os registros sejam simples de fazer e fáceis de conferir. Apelidos, v
 
 ## O que o código em `main` contém
 
-A reconstrução atual inclui:
-
 - Interface React/Vite com dashboard, lançamentos, membros, comprovantes, relatórios e conciliação.
-- API Express com cadastro público de contas, autenticação por token e verificações de papel para `tesoureira` e `fechamento`. No fluxo atual, quem se cadastra pode escolher o papel, inclusive `fechamento`; isso precisa ser corrigido antes de expor o sistema.
+- API Express com cadastro de contas (senha com hash bcrypt), autenticação por token JWT e verificações de papel para `tesoureira` e `fechamento` no servidor.
+- **Espaços de igreja com código de acesso:** ao criar o espaço, o sistema gera um código de 8 caracteres; as outras pessoas só entram no espaço com esse código. Todos os dados ficam isolados por igreja.
+- **Persistência em PostgreSQL** para contas, igrejas, vínculos e o estado financeiro (membros, lançamentos, comprovantes, conciliações, trilha de auditoria), gravado após cada operação.
 - Validações de lançamento, avisos para possíveis duplicidades e registro de alterações em trilha de auditoria.
 - Marcação de transferência ao PROMESSA MAIS, comparação com um total externo e fechamento mensal.
 - Upload em base64 e associação de comprovantes a lançamentos.
 - Exportação CSV feita no navegador e uma ação de impressão do navegador para relatório.
 
-Essas funcionalidades existem no código, mas isso não significa que estejam prontas para uso real ou presentes em uma implantação verificada. O botão de impressão delega a geração de arquivo ao navegador; não encontrei geração de PDF no servidor nem rota de exportação CSV na API.
+O botão de impressão delega a geração de arquivo ao navegador; não há geração de PDF no servidor nem rota de exportação CSV na API.
 
-## Estado técnico e limitações importantes
+## Estado técnico e limitações
 
 O repositório contém frontend (`src/`), API (`api/`), testes (`tests/`), configuração Vercel e scripts de desenvolvimento. A tecnologia inclui React 18, Vite, Node.js/Express, JWT, bcryptjs e o cliente `pg` para PostgreSQL.
 
-**Persistência:** as rotas de negócio usam atualmente um store em memória com dados sintéticos. Embora exista configuração para selecionar PostgreSQL, e o cadastro de contas possa gravar usuários nesse banco, membros, lançamentos, comprovantes e conciliações continuam em memória. Alterações dessas entidades podem desaparecer ao reiniciar e não são confiáveis entre instâncias serverless. A persistência financeira não está pronta para dados reais.
+**Persistência:** contas, igrejas e o estado financeiro de cada igreja são gravados no PostgreSQL (`lumina_users`, `lumina_churches`, `lumina_memberships`, `lumina_state`). O estado financeiro é salvo como um snapshot JSONB por igreja, atualizado após cada operação de escrita. Em modo de desenvolvimento e testes (`LUMINA_STORAGE=memory`) tudo roda em memória com dados sintéticos. Como o snapshot é por igreja, escritas simultâneas muito próximas de duas pessoas diferentes podem se sobrepor — aceitável para o tamanho do nosso uso, mas é um limite que conheço.
 
-**Autenticação e autorização:** o cadastro é público e aceita o papel enviado pelo cliente. Uma pessoa pode criar a própria conta como `fechamento`, que pode marcar transferências e concluir o mês. Não há aprovação administrativa ou convite descrito no fluxo atual; não exponha a aplicação publicamente até restringir a atribuição de papéis e revisar o restante da segurança.
+**Autenticação e autorização:** o cadastro é público e a pessoa escolhe o perfil desejado, mas o acesso aos dados só acontece depois de entrar em um espaço de igreja com o código de convite — sem o código, nenhuma rota de dados responde. O perfil continua válido porque define o que a pessoa faz *dentro* do espaço. Ainda não há rate limit no login nem administrador para gerenciar contas.
 
-**Deployment:** existe `vercel.json`, mas a presença dessa configuração não confirma que o deployment mais recente esteja saudável, tenha as variáveis corretas ou esteja conectado a armazenamento persistente. O estado da Vercel deve ser validado separadamente.
+**Deployment:** o deploy roda na Vercel via GitHub. Ele exige as variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL` configuradas no painel; sem `JWT_SECRET` a API responde 503 com mensagem clara, em vez de subir sem segurança.
 
 ## Fluxo que quero apoiar
 
 1. Registrar receitas e despesas com data, categoria, valor e, quando couber, membro e forma de pagamento.
 2. Consultar os lançamentos e encontrar os comprovantes relacionados.
 3. No fechamento, revisar os registros, comparar os totais e identificar o que ainda falta transferir ao PROMESSA MAIS.
-4. Gerar um relatório de prestação de contas e manter claras as pendências.
-
-A reconstrução inclui código para parte desses fluxos, mas a validação com dados persistentes e com a tesoureira ainda é necessária.
+4. Gerar relatório de prestação de contas e manter claras as pendências.
 
 ## Próximos passos de validação
 
-- Implementar e testar persistência PostgreSQL real para todas as entidades.
-- Revisar credenciais de demonstração, autenticação, autorização e variáveis seguras de produção.
-- Validar instalação, testes, build e deployment da Vercel.
+- Validar o deploy da Vercel com as variáveis de produção configuradas e testar o fluxo completo no ar (criar espaço, entrar com código, lançar, conciliar, reiniciar e conferir que os dados continuam lá).
 - Testar exportação/relatório e comprovantes com dados sintéticos; confirmar formatos e limites.
 - Fazer testes de usabilidade com a tesoureira antes de considerar o fluxo pronto.
+- Planejar backup periódico do banco.
 
 Veja também o [roadmap](roadmap.md), o [contrato/resumo da API](api-contract.md) e o [estudo da interface anterior](estudo-de-caso.md).

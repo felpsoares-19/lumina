@@ -2,9 +2,9 @@
 
 O Lumina é um projeto pessoal meu: um sistema web para organizar a gestão financeira da igreja e facilitar o trabalho da tesouraria. Quero registrar entradas e despesas ao longo do mês e tornar a conferência do fechamento mais clara.
 
-> **Estado do código:** o `main` contém uma reconstrução em React/Vite e uma API Node/Express, com telas de lançamentos, membros, comprovantes, relatórios e conciliação. Isso descreve o código neste repositório; não confirma que a implantação publicada esteja funcionando nem que os dados sejam persistidos corretamente.
+> **Estado do código:** o `main` contém uma reconstrução em React/Vite e uma API Node/Express, com telas de lançamentos, membros, comprovantes, relatórios e conciliação. Contas, igrejas e dados financeiros são persistidos em PostgreSQL; em desenvolvimento (`LUMINA_STORAGE=memory`) tudo roda em memória com dados sintéticos. Para o deploy funcionar, a Vercel precisa das variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL`; sem `JWT_SECRET` a API retorna 503 de propósito.
 >
-> **Importante:** o armazenamento usado pelas rotas de negócio é em memória e vem com dados sintéticos. A conexão PostgreSQL ainda não representa persistência funcional dos lançamentos. Os dados podem se perder ao reiniciar ou variar entre instâncias. Além disso, o cadastro é público e deixa a própria pessoa escolher o perfil, inclusive `fechamento`. Não use esta versão com dados financeiros reais nem a exponha publicamente até corrigir persistência e autorização.
+> **Importante:** o acesso aos dados é por espaço de igreja com código de acesso de 8 caracteres — sem o código, ninguém acessa dados de nenhuma igreja. Ainda não há rate limit no login nem gestão de contas, e o deploy publicado precisa ser validado com as variáveis configuradas antes de uso com dados reais.
 
 **Aplicação anteriormente publicada:** [lumina-zeta-gold.vercel.app](https://lumina-zeta-gold.vercel.app) (o estado atual do deployment precisa ser confirmado separadamente).
 
@@ -23,7 +23,7 @@ Quero que o Lumina ajude a tesouraria a registrar dízimos, ofertas, doações e
 - Cadastro, consulta e vínculo de comprovantes a lançamentos.
 - Relatórios por período, com exportação CSV no navegador e opção de impressão do navegador (o botão de impressão não é geração de PDF no servidor).
 - Tela de conciliação com total externo, diferença, pendências e registro de fechamento.
-- Cadastro de contas e rotas protegidas por perfil; atualmente, porém, o cadastro aberto permite que a própria pessoa solicite o perfil `fechamento`.
+- Cadastro de contas (senha com hash bcrypt) e rotas protegidas por perfil no servidor. O acesso aos dados exige entrar em um espaço de igreja com o código de acesso; o perfil define o que a pessoa faz dentro do espaço.
 
 A presença de telas e rotas não comprova persistência, segurança de produção, funcionamento no deployment ou validação com a tesoureira. Consulte as ressalvas em [Visão geral](docs/visao-geral.md) e [Estudo de caso](docs/estudo-de-caso.md).
 
@@ -54,7 +54,7 @@ npm test
 npm run build
 ```
 
-O projeto inclui `.env.example` com as variáveis básicas. O modo padrão é `LUMINA_STORAGE=memory`; os registros desse modo são temporários e sintéticos. Definir `LUMINA_STORAGE=postgres` não deve ser interpretado como garantia de que as operações financeiras serão salvas no PostgreSQL: a persistência ainda precisa ser implementada e testada.
+O projeto inclui `.env.example` com as variáveis básicas. O modo padrão é `LUMINA_STORAGE=memory`, temporário e sintético, para desenvolvimento e testes. Com `LUMINA_STORAGE=postgres` e `DATABASE_URL` configurados, contas e o estado financeiro de cada igreja são gravados no PostgreSQL (tabelas `lumina_users`, `lumina_churches`, `lumina_memberships` e `lumina_state`).
 
 ## Documentação
 
@@ -68,7 +68,7 @@ O GitHub confirma que a Wiki está habilitada, mas ela ainda não tem páginas. 
 
 ## Segurança e dados
 
-Não vou colocar senhas, tokens, chaves de API, credenciais de banco, dados bancários, comprovantes reais ou bases de dados neste repositório. Use valores próprios e fortes nas variáveis de ambiente; não reutilize credenciais que apareceram em versões antigas. O banco pode persistir contas de usuário, mas os registros financeiros continuam em memória. Como o cadastro público permite autoatribuir permissões de fechamento, esta versão não deve ser exposta publicamente nem receber dados reais até essa regra, a persistência e a implantação serem revisadas.
+Não vou colocar senhas, tokens, chaves de API, credenciais de banco, dados bancários, comprovantes reais ou bases de dados neste repositório. Use valores próprios e fortes nas variáveis de ambiente; não reutilize credenciais que apareceram em versões antigas. As senhas de conta são armazenadas com hash bcrypt, as queries usam SQL parametrizado e as sessões são tokens JWT de 8h. Não compartilhe a `DATABASE_URL` — ela dá acesso total ao banco.
 
 ## Sobre o projeto
 

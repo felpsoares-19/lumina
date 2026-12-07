@@ -2,7 +2,7 @@
 
 O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja. Esta página serve como ponto de entrada para a documentação mantida no próprio repositório.
 
-> **Atenção:** as operações financeiras ainda usam armazenamento em memória e o cadastro público permite que a própria pessoa escolha o perfil `fechamento`. Não exponha o sistema nem use dados reais até corrigir persistência e autorização. A existência de telas e rotas não comprova funcionamento da implantação.
+> **Estado atual:** contas, igrejas e dados financeiros (membros, lançamentos, comprovantes, conciliações e auditoria) são persistidos em PostgreSQL. O acesso aos dados é por espaço de igreja com código de convite. Para funcionar em produção, a Vercel precisa das variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL` configuradas; sem elas a API retorna 503 de propósito.
 
 ## Comece por aqui
 
@@ -12,15 +12,15 @@ O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja
 - [Roadmap](roadmap.md)
 - [Estudo de caso da interface anterior](estudo-de-caso.md)
 
+## Como entrar no sistema
+
+1. Cada pessoa cria a própria conta (nome, e-mail, senha) e escolhe o que vai fazer: **tesoureira** (registra lançamentos) ou **fechamento** (confere e conclui o mês).
+2. No primeiro acesso, quem cria o espaço da igreja recebe um **código de acesso de 8 caracteres**.
+3. As demais pessoas entram com esse código e passam a ver os mesmos dados, cada uma com as permissões do seu perfil. Sem o código, ninguém acessa dados de nenhuma igreja.
+
 ## Visão rápida do código
 
 - Interface: React e Vite, em `src/`.
 - API: Node.js e Express, em `api/`.
-- Testes: Vitest e Supertest, em `tests/`.
-- Deploy: há configuração em `vercel.json`, mas o deployment precisa ser validado separadamente.
-
-## Estado confirmado
-
-A branch `main` contém uma reconstrução com dashboard, lançamentos, membros, comprovantes, relatórios, exportação CSV no navegador e uma tela de conciliação. O PostgreSQL pode armazenar contas de usuário, mas as rotas financeiras continuam usando um store em memória. O cadastro aberto também permite solicitar permissões de fechamento.
-
-A Wiki nativa do GitHub está habilitada nas configurações do repositório, mas ainda precisa ser inicializada com uma primeira página. Até isso acontecer, mantenho os documentos dentro de `docs/` para que o conteúdo permaneça versionado junto com o código.
+- Testes: Vitest e Supertest, em `tests/` (15 testes, incluindo o fluxo de espaço de igreja).
+- Deploy: Vercel via GitHub (`vercel.json`); variáveis de ambiente precisam estar configuradas no painel.

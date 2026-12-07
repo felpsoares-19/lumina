@@ -1,13 +1,13 @@
 # Resumo da API — Lumina
 
-Este documento descreve as rotas encontradas no código de `main`; não é uma garantia de que a API esteja implantada ou pronta para produção. A implementação de negócio usa atualmente armazenamento em memória. Consulte as ressalvas em [Visão geral](visao-geral.md).
+Este documento descreve as rotas encontradas no código de `main`. As rotas de dados operam sobre o PostgreSQL quando `LUMINA_STORAGE=postgres` (padrão do deploy) e em memória com dados sintéticos em desenvolvimento e testes. As senhas são armazenadas com hash bcrypt e todas as queries usam SQL parametrizado.
 
-## Autenticação e perfis
+## Autenticação, perfis e espaços
 
-- `tesoureira`: pode gerenciar membros e lançamentos e enviar/vincular comprovantes.
-- `fechamento`: pode marcar lançamentos transferidos e registrar/concluir a conciliação mensal.
-- Rotas `/api/*` exigem `Authorization: Bearer <token>`, exceto health, login e cadastro.
-- A implementação contém `POST /api/auth/login`, `POST /api/auth/register` e `GET /api/auth/me`. O cadastro é público e permite que a pessoa solicite `tesoureira` ou `fechamento`; como este último papel pode concluir a conciliação, a atribuição precisa ser controlada antes de expor o sistema.
+- `tesoureira`: dentro do espaço da igreja, pode gerenciar membros e lançamentos e enviar/vincular comprovantes.
+- `fechamento`: dentro do espaço da igreja, pode marcar lançamentos transferidos e registrar/concluir a conciliação mensal.
+- Rotas `/api/*` exigem `Authorization: Bearer <token>` (JWT de 8h), exceto health, login e cadastro.
+- O cadastro (`POST /api/auth/register`) é público e a pessoa escolhe o perfil. As rotas de dados só funcionam depois de o usuário entrar em um espaço de igreja; sem vínculo, retornam `409 NO_CHURCH`. O vínculo acontece criando um espaço (gera o código de acesso) ou entrando com o código de quem criou.
 
 ## Rotas
 
@@ -15,8 +15,11 @@ Este documento descreve as rotas encontradas no código de `main`; não é uma g
 |---|---|
 | `GET /api/health` | Verifica a API e informa o modo de armazenamento. |
 | `POST /api/auth/login` | Autentica usuário e retorna token e perfil. |
-| `POST /api/auth/register` | Cria conta e retorna token; atualmente aceita papel informado no cadastro. |
-| `GET /api/auth/me` | Retorna os dados do usuário autenticado. |
+| `POST /api/auth/register` | Cria conta (nome, e-mail, senha de no mínimo 8 caracteres, perfil) e retorna token. |
+| `GET /api/auth/me` | Retorna os dados do usuário autenticado, incluindo espaço e perfil. |
+| `POST /api/church` | Cria o espaço de igreja do usuário e gera o código de acesso de 8 caracteres (uma vez por usuário; `409 ALREADY_IN_CHURCH` se já pertence a um espaço). |
+| `POST /api/church/join` | Vincula o usuário a um espaço existente pelo código de acesso (`404` se o código não existir). |
+| `GET /api/church` | Retorna o espaço do usuário (nome e código de acesso). |
 | `GET /api/dashboard?month=YYYY-MM` | Retorna resumo e dados do dashboard do mês. |
 | `GET /api/members?q=&status=` | Consulta membros, com busca e filtro de situação. |
 | `POST /api/members` | Cria membro (papel `tesoureira`). |
@@ -32,10 +35,15 @@ Este documento descreve as rotas encontradas no código de `main`; não é uma g
 | `GET /api/reconciliation?month=YYYY-MM` | Retorna resumo de conciliação, diferenças, pendências e registros de auditoria. |
 | `POST /api/reconciliation/close` | Registra/conclui o fechamento (papel `fechamento`). |
 
+## Erros conhecidos
+
+- `409 NO_CHURCH` — usuário autenticado sem espaço de igreja nas rotas de dados.
+- `409 ALREADY_IN_CHURCH` — tentativa de criar/entrar em espaço quando já pertence a um.
+- `503` — `JWT_SECRET` ausente no ambiente (a API se recusa a rodar sem segredo).
+- `409 POSSIBLE_DUPLICATE`, `RECONCILIATION_DIVERGENCE` — validações de negócio descritas em `api/app.js`.
+
 ## Relatório e armazenamento
 
-Não encontrei rota de exportação CSV ou geração de PDF na API. A interface monta o CSV no navegador e abre a impressão do navegador; salvar como PDF depende dessa função do navegador.
+Não há rota de exportação CSV nem geração de PDF na API. A interface monta o CSV no navegador e abre a impressão do navegador; salvar como PDF depende dessa função do navegador.
 
-As rotas listadas operam sobre o store em memória no código atual. Embora haja configuração para PostgreSQL, isso não significa que as entidades financeiras sejam gravadas no banco. Não use a API com dados reais até a persistência e as configurações de segurança serem implementadas e verificadas.
-
-Para os detalhes de parâmetros, validações e formatos de resposta, consulte a implementação em `api/app.js` e os testes em `tests/`; este resumo não substitui um contrato OpenAPI versionado.
+Cada operação de escrita nas rotas financeiras grava o snapshot do estado da igreja no PostgreSQL. Para os detalhes de parâmetros, validações e formatos de resposta, consulte a implementação em `api/app.js` e os testes em `tests/`; este resumo não substitui um contrato OpenAPI versionado.
