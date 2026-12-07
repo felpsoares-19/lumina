@@ -129,7 +129,7 @@ export function createMemoryStore() {
 
 // Store vazio para produção (postgres): nenhum dado sintético de demonstração.
 export function createEmptyStore() {
-  return {
+  const store = {
     storage: 'postgres',
     users: [],
     churches: [],
@@ -141,7 +141,28 @@ export function createEmptyStore() {
     reconciliations: {},
     auditLogs: [],
     nextSeq: 100,
+    generateId(prefix) {
+      store.nextSeq += 1;
+      return `${prefix}${store.nextSeq}`;
+    },
+    addAuditLog({ action, entity, entityId, user, summary, details = {} }) {
+      const entry = {
+        id: store.generateId('log'),
+        timestamp: new Date().toISOString(),
+        action,
+        entity,
+        entityId,
+        userId: user?.id || null,
+        userName: user?.nome || 'Sistema',
+        userRole: user?.role || null,
+        summary,
+        details,
+      };
+      store.auditLogs.unshift(entry);
+      return entry;
+    },
   };
+  return store;
 }
 
 export const defaultStore = createMemoryStore();
