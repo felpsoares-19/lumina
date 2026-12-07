@@ -10,6 +10,8 @@ import {
   Eye,
   SquarePen,
   FileText,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -39,9 +41,51 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
   const [viewingReceipt, setViewingReceipt] = useState(null);
   const [receiptLinkChoice, setReceiptLinkChoice] = useState('');
   const [togglingId, setTogglingId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [deleting, setDeleting] = useState(false);
+
+  const toggleSelected = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    setSelectedIds((prev) =>
+      prev.size === transactions.length && transactions.length > 0
+        ? new Set()
+        : new Set(transactions.map((tx) => tx.id))
+    );
+  };
+
+  const deleteSelected = async () => {
+    const count = selectedIds.size;
+    if (
+      !window.confirm(
+        `Excluir ${count} lançamento(s)? Esta ação não pode ser desfeita.`
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api.deleteTransactions([...selectedIds]);
+      showToast(`${count} lançamento(s) excluído(s).`, 'success');
+      setSelectedIds(new Set());
+      await loadData();
+    } catch (err) {
+      showToast(err.message || 'Não foi possível excluir os lançamentos.', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setSelectedIds(new Set());
     try {
       const params = { month: selectedMonth };
       if (debouncedSearch.trim()) params.q = debouncedSearch.trim();
@@ -176,6 +220,34 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
           </button>
         )}
       </div>
+
+      {/* Bulk selection bar */}
+      {isTesoureira && selectedIds.size > 0 && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-[12px] border border-[#B94C4C]/30 bg-[#FCECEC]/50">
+          <span className="text-[13px] font-medium text-[#202D29]">
+            {selectedIds.size} selecionado(s)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="lumina-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+              Limpar seleção
+            </button>
+            <button
+              type="button"
+              onClick={deleteSelected}
+              disabled={deleting}
+              className="px-3 py-1.5 rounded-[10px] text-xs font-medium inline-flex items-center gap-1.5 bg-[#B94C4C] text-white hover:bg-[#A63F3F] transition-colors disabled:opacity-60"
+            >
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              {deleting ? 'Excluindo...' : 'Excluir selecionados'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Month Navigator + Filters */}
       <div className="lumina-card p-4 space-y-3.5">
@@ -324,6 +396,19 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#E5EBE7] bg-[#FAFBF9] text-xs font-medium text-[#5C6B63]">
+                    {isTesoureira && (
+                      <th className="py-3.5 px-4 w-10">
+                        <input
+                          type="checkbox"
+                          checked={
+                            transactions.length > 0 && selectedIds.size === transactions.length
+                          }
+                          onChange={toggleSelectAll}
+                          className="w-4 h-4 accent-[#1E5B50] cursor-pointer"
+                          aria-label="Selecionar todos"
+                        />
+                      </th>
+                    )}
                     <th className="py-3.5 px-4">Data</th>
                     <th className="py-3.5 px-4">Descrição</th>
                     <th className="py-3.5 px-4">Categoria</th>
@@ -336,6 +421,17 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
                 <tbody className="divide-y divide-[#E5EBE7] text-[13px]">
                   {transactions.map((tx) => (
                     <tr key={tx.id} className="hover:bg-[#FAFBF9] transition-colors">
+                      {isTesoureira && (
+                        <td className="py-3.5 px-4">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(tx.id)}
+                            onChange={() => toggleSelected(tx.id)}
+                            className="w-4 h-4 accent-[#1E5B50] cursor-pointer"
+                            aria-label={`Selecionar ${tx.descricao}`}
+                          />
+                        </td>
+                      )}
                       <td className="py-3.5 px-4 text-[#5C6B63] tabular-nums whitespace-nowrap">
                         {formatDateBR(tx.data)}
                       </td>
@@ -416,6 +512,15 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
             {transactions.map((tx) => (
               <div key={tx.id} className="lumina-card p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
+                  {isTesoureira && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(tx.id)}
+                      onChange={() => toggleSelected(tx.id)}
+                      className="w-4 h-4 accent-[#1E5B50] cursor-pointer mt-1 shrink-0"
+                      aria-label={`Selecionar ${tx.descricao}`}
+                    />
+                  )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant={tx.tipo}>{tx.tipo === 'receita' ? 'Receita' : 'Despesa'}</Badge>

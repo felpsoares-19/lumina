@@ -365,6 +365,51 @@ export function createApp({ store = defaultStore } = {}) {
     return res.status(201).json({ transaction: tx, alerts });
   });
 
+  app.delete('/api/transactions', requireRole('tesoureira'), async (req, res) => {
+    const body = req.body || {};
+    const ids = Array.isArray(body.ids) ? body.ids.filter((id) => typeof id === 'string') : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ error: 'Informe os lançamentos a excluir.' });
+    }
+
+    const idSet = new Set(ids);
+    const removed = store.transactions.filter((t) => idSet.has(t.id));
+    if (removed.length === 0) {
+      return res.status(404).json({ error: 'Nenhum lançamento encontrado para excluir.' });
+    }
+
+    // Desvincula comprovantes dos lançamentos excluídos
+    const removedIds = new Set(removed.map((t) => t.id));
+    for (const receipt of store.receipts) {
+      if (receipt.lancamentoId && removedIds.has(receipt.lancamentoId)) {
+        receipt.lancamentoId = null;
+      }
+    }
+    for (const tx of removed) {
+      if (tx.comprovanteId) {
+        const receipt = store.receipts.find((r) => r.id === tx.comprovanteId);
+        if (receipt) receipt.lancamentoId = null;
+      }
+    }
+
+    store.transactions = store.transactions.filter((t) => !removedIds.has(t.id));
+    store.addAuditLog({
+      action: 'TRANSACTIONS_DELETED',
+      entity: 'transaction',
+      entityId: removed.map((t) => t.id).join(','),
+      user: req.user,
+      summary: `${removed.length} lançamento(s) excluído(s) em lote`,
+      details: { ids: removed.map((t) => t.id) },
+    });
+
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
+    return res.json({ deleted: removed.map((t) => t.id) });
+  });
+
   app.patch('/api/transactions/:id', requireRole('tesoureira'), async (req, res) => {
     const existing = store.transactions.find((t) => t.id === req.params.id);
     if (!existing) {

@@ -99,6 +99,8 @@ export const api = {
   createTransaction: (payload) => request('/api/transactions', { method: 'POST', body: payload }),
   updateTransaction: (id, payload) =>
     request(`/api/transactions/${id}`, { method: 'PATCH', body: payload }),
+  deleteTransactions: (ids) =>
+    request('/api/transactions', { method: 'DELETE', body: { ids } }),
   transferTransaction: (id, transferido) =>
     request(`/api/transactions/${id}/transfer`, {
       method: 'PATCH',

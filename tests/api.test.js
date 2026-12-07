@@ -424,4 +424,41 @@ describe('API Express e RBAC — Lumina', () => {
       listB.body.transactions.some((tx) => tx.categoria === 'Oferta' && tx.valor === 320)
     ).toBe(true);
   });
+
+  it('exclui lançamentos em lote como tesoureira e bloqueia o papel fechamento', async () => {
+    const token = await loginAs('tesoureira');
+    const mk = async (valor, data) =>
+      request(app)
+        .post('/api/transactions')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ tipo: 'despesa', coletivo: true, categoria: 'Manutenção', valor, data, formaPagamento: 'PIX' });
+    const a = await mk(150, '2026-12-01');
+    const b = await mk(90, '2026-12-02');
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
+
+    const del = await request(app)
+      .delete('/api/transactions')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ids: [a.body.transaction.id, b.body.transaction.id] });
+    expect(del.status).toBe(200);
+    expect(del.body.deleted).toHaveLength(2);
+
+    const list = await request(app)
+      .get('/api/transactions')
+      .set('Authorization', `Bearer ${token}`);
+    expect(
+      list.body.transactions.some(
+        (tx) => tx.id === a.body.transaction.id || tx.id === b.body.transaction.id
+      )
+    ).toBe(false);
+
+    // Papel fechamento não pode excluir
+    const fechamentoToken = await loginAs('fechamento');
+    const forbidden = await request(app)
+      .delete('/api/transactions')
+      .set('Authorization', `Bearer ${fechamentoToken}`)
+      .send({ ids: ['t1'] });
+    expect(forbidden.status).toBe(403);
+  });
 });
