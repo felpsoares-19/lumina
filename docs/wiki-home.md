@@ -4,13 +4,23 @@ O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja
 
 > **Estado atual:** contas, igrejas e dados financeiros (membros, lançamentos, comprovantes, conciliações e auditoria) são persistidos em PostgreSQL. O acesso aos dados é por espaço de igreja com código de convite. Para funcionar em produção, a Vercel precisa das variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL` configuradas; sem elas a API retorna 503 de propósito.
 
-## Comece por aqui
+## Veja o sistema funcionando
+
+A aplicação está publicada em: **[lumina-tesouraria.vercel.app](https://lumina-tesouraria.vercel.app)**
+
+Para conhecer o projeto, sem baixar nada:
+
+- [Visão geral — o que é, para quem e por quê](visao-geral.md)
+- [Estudo de caso da interface anterior](estudo-de-caso.md) — o problema que motivou o Lumina
+- [Roadmap](roadmap.md) — o que já está pronto e o que vem a seguir
+
+## Para desenvolvedores
+
+Se quiser executar ou avaliar o código:
 
 - [README e execução local](../README.md)
-- [Visão geral e estado técnico](visao-geral.md)
 - [Resumo das rotas da API](api-contract.md)
-- [Roadmap](roadmap.md)
-- [Estudo de caso da interface anterior](estudo-de-caso.md)
+- Testes: `npm test` (15 testes de API e regras financeiras)
 
 ## Como entrar no sistema
 
