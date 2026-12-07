@@ -87,8 +87,7 @@ export function createMemoryStore() {
     churches: [],
     memberships: [],
     currentChurchId: null,
-    members: createInitialMembers(),
-    transactions: createInitialTransactions(),
+    members: createInitialMembers(),    transactions: createInitialTransactions(),
     receipts: createInitialReceipts(),
     reconciliations: {
       '2026-12': {
@@ -126,6 +125,23 @@ export function createMemoryStore() {
   };
 
   return store;
+}
+
+// Store vazio para produção (postgres): nenhum dado sintético de demonstração.
+export function createEmptyStore() {
+  return {
+    storage: 'postgres',
+    users: [],
+    churches: [],
+    memberships: [],
+    currentChurchId: null,
+    members: [],
+    transactions: [],
+    receipts: [],
+    reconciliations: {},
+    auditLogs: [],
+    nextSeq: 100,
+  };
 }
 
 export const defaultStore = createMemoryStore();

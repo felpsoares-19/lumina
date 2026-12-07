@@ -269,7 +269,7 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
           </div>
           <div className="px-3 py-2 rounded-[10px] bg-[#FAFBF9]">
             <div className="text-xs text-[#718078]">Despesas (filtro)</div>
-            <div className="text-[15px] font-semibold text-[#15566A] tabular-nums mt-0.5">
+            <div className="text-[15px] font-semibold text-[#B94C4C] tabular-nums mt-0.5">
               {formatBRL(totals.despesas)}
             </div>
           </div>
@@ -375,7 +375,7 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
                       </td>
                       <td
                         className={`py-3.5 px-4 text-right font-semibold tabular-nums whitespace-nowrap ${
-                          tx.tipo === 'receita' ? 'text-[#32815D]' : 'text-[#202D29]'
+                          tx.tipo === 'receita' ? 'text-[#32815D]' : 'text-[#B94C4C]'
                         }`}
                       >
                         {tx.tipo === 'receita' ? '+' : '−'} {formatBRL(tx.valor)}
@@ -431,7 +431,7 @@ export function TransactionsPage({ selectedMonth, onSelectMonth }) {
                 <div className="flex items-center justify-between pt-2 border-t border-[#E5EBE7]">
                   <span
                     className={`text-[16px] font-semibold tabular-nums ${
-                      tx.tipo === 'receita' ? 'text-[#32815D]' : 'text-[#202D29]'
+                      tx.tipo === 'receita' ? 'text-[#32815D]' : 'text-[#B94C4C]'
                     }`}
                   >
                     {tx.tipo === 'receita' ? '+' : '−'} {formatBRL(tx.valor)}

@@ -260,7 +260,7 @@ export function DashboardPage({ selectedMonth, onSelectMonth }) {
                 <strong className="text-[#202D29]">{hoveredItem.label}:</strong> Receitas{' '}
                 <span className="text-[#1E5B50] font-semibold">{formatBRL(hoveredItem.receitas)}</span>{' '}
                 • Despesas{' '}
-                <span className="text-[#15566A] font-semibold">{formatBRL(hoveredItem.despesas)}</span>
+                <span className="text-[#B94C4C] font-semibold">{formatBRL(hoveredItem.despesas)}</span>
               </span>
             ) : (
               <span className="text-[#718078]">
@@ -480,7 +480,7 @@ export function DashboardPage({ selectedMonth, onSelectMonth }) {
                     <PaymentBadge method={tx.formaPagamento} />
                     <span
                       className={`text-[14px] font-semibold tabular-nums ${
-                        tx.tipo === 'receita' ? 'text-[#32815D]' : 'text-[#202D29]'
+                        tx.tipo === 'receita' ? 'text-[#32815D]' : 'text-[#B94C4C]'
                       }`}
                     >
                       {tx.tipo === 'receita' ? '+' : '−'} {formatBRL(tx.valor)}

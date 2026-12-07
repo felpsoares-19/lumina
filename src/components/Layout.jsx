@@ -7,7 +7,6 @@ import {
   FileCheck,
   FileBarChart,
   Scale,
-  Palette,
   Plus,
   PanelLeftClose,
   PanelLeftOpen,
@@ -32,7 +31,6 @@ const NAV_ITEMS = [
 
 const SECONDARY_ITEMS = [
   { id: 'conciliacao', path: '/conciliacao', label: 'Conciliação Mensal', Icon: Scale, tag: 'Proposta' },
-  { id: 'design-system', path: '/design-system', label: 'Sistema de Design', Icon: Palette },
 ];
 
 function getPageMeta(pathname) {

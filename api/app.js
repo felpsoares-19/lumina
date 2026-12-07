@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   defaultStore,
+  createEmptyStore,
   getStorageMode,
   getPostgresPool,
   ensureChurchState,
@@ -759,5 +760,6 @@ export function createApp({ store = defaultStore } = {}) {
   return app;
 }
 
-const app = createApp();
+// Em produção (postgres) o store começa vazio: nada de dados de demonstração.
+const app = createApp({ store: getStorageMode() === 'postgres' ? createEmptyStore() : defaultStore });
 export default app;
