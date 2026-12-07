@@ -94,12 +94,13 @@ export function createApp({ store = defaultStore } = {}) {
       return res.status(400).json({ error: 'Parâmetro month inválido. Use YYYY-MM.' });
     }
 
-    const summary = computeMonthSummary(store.transactions, month);
+    // Sem valores históricos sintéticos: só dados reais da igreja.
+    const summary = computeMonthSummary(store.transactions, month, {});
     const prevMonth = getPreviousMonthId(month);
     const previousSummary = prevMonth
-      ? computeMonthSummary(store.transactions, prevMonth)
+      ? computeMonthSummary(store.transactions, prevMonth, {})
       : null;
-    const sixMonths = computeSixMonthsFlow(store.transactions);
+    const sixMonths = computeSixMonthsFlow(store.transactions, undefined, {});
     const categories = computeCategories(store.transactions, month, summary);
 
     const monthTxs = store.transactions
