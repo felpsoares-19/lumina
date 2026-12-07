@@ -5,6 +5,7 @@ import { ToastProvider } from './context/ToastContext';
 import { Layout } from './components/Layout';
 import { LuminaLogo } from './components/ui/LuminaLogo';
 import { LoginPage } from './pages/LoginPage';
+import { ChurchSetupPage } from './pages/ChurchSetupPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { TransactionFormPage } from './pages/TransactionFormPage';
@@ -29,6 +30,11 @@ function AppRoutes() {
 
   if (!user) {
     return <LoginPage />;
+  }
+
+  // Sem vínculo com um espaço de igreja: criar ou entrar com código
+  if (!user.churchId) {
+    return <ChurchSetupPage />;
   }
 
   return (

@@ -3,6 +3,8 @@ import {
   defaultStore,
   getStorageMode,
   getPostgresPool,
+  ensureChurchState,
+  persistChurchState,
 } from './store.js';
 import {
   requireAuth,
@@ -10,6 +12,9 @@ import {
   handleLogin,
   handleRegister,
   handleMe,
+  handleChurchCreate,
+  handleChurchJoin,
+  handleChurchInfo,
 } from './auth.js';
 import {
   isValidDateISO,
@@ -27,6 +32,10 @@ import {
 function isValidMonthId(month) {
   return typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
 }
+
+// Encapsula handlers async para repassar erros ao Express
+const wrap = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
 
 export function createApp({ store = defaultStore } = {}) {
   const app = express();
@@ -56,6 +65,26 @@ export function createApp({ store = defaultStore } = {}) {
   app.use('/api', requireAuth);
 
   app.get('/api/auth/me', handleMe);
+
+  // Espaço da igreja (criar/entrar por código de acesso)
+  app.get('/api/church', wrap((req, res) => handleChurchInfo(req, res, store)));
+  app.post('/api/church', wrap((req, res) => handleChurchCreate(req, res, store)));
+  app.post('/api/church/join', wrap((req, res) => handleChurchJoin(req, res, store)));
+
+  // Todas as rotas de dados exigem vínculo com um espaço de igreja e carregam
+  // o estado financeiro do escopo antes de responder
+  app.use('/api', (req, res, next) => {
+    if (!req.user.churchId) {
+      return res.status(409).json({
+        error: 'Crie ou entre em um espaço de igreja para acessar os dados.',
+        code: 'NO_CHURCH',
+      });
+    }
+    return wrap(async () => {
+      await ensureChurchState(store, req.user.churchId);
+      next();
+    })(req, res, next);
+  });
 
   // Dashboard
   app.get('/api/dashboard', (req, res) => {
@@ -124,7 +153,7 @@ export function createApp({ store = defaultStore } = {}) {
     });
   });
 
-  app.post('/api/members', requireRole('tesoureira'), (req, res) => {
+  app.post('/api/members', requireRole('tesoureira'), async (req, res) => {
     const { nome, telefone, ativo, obs } = req.body || {};
     if (typeof nome !== 'string' || !nome.trim()) {
       return res.status(400).json({ error: 'Nome do membro é obrigatório.' });
@@ -148,10 +177,15 @@ export function createApp({ store = defaultStore } = {}) {
       summary: `Membro cadastrado: ${member.nome}`,
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.status(201).json({ member });
   });
 
-  app.patch('/api/members/:id', requireRole('tesoureira'), (req, res) => {
+  app.patch('/api/members/:id', requireRole('tesoureira'), async (req, res) => {
     const member = store.members.find((m) => m.id === req.params.id);
     if (!member) {
       return res.status(404).json({ error: 'Membro não encontrado.' });
@@ -182,6 +216,11 @@ export function createApp({ store = defaultStore } = {}) {
       summary: `Membro atualizado: ${member.nome}`,
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.json({ member });
   });
 
@@ -254,7 +293,7 @@ export function createApp({ store = defaultStore } = {}) {
     });
   });
 
-  app.post('/api/transactions', requireRole('tesoureira'), (req, res) => {
+  app.post('/api/transactions', requireRole('tesoureira'), async (req, res) => {
     const body = req.body || {};
     const { valid, errors, alerts, normalized } = validateTransactionInput(body, {
       members: store.members,
@@ -317,10 +356,15 @@ export function createApp({ store = defaultStore } = {}) {
       details: { tipo: tx.tipo, valor: tx.valor, data: tx.data },
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.status(201).json({ transaction: tx, alerts });
   });
 
-  app.patch('/api/transactions/:id', requireRole('tesoureira'), (req, res) => {
+  app.patch('/api/transactions/:id', requireRole('tesoureira'), async (req, res) => {
     const existing = store.transactions.find((t) => t.id === req.params.id);
     if (!existing) {
       return res.status(404).json({ error: 'Lançamento não encontrado.' });
@@ -397,10 +441,15 @@ export function createApp({ store = defaultStore } = {}) {
       details: { anterior: prevSnapshot, atual: { valor: existing.valor, data: existing.data, categoria: existing.categoria } },
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.json({ transaction: existing, alerts });
   });
 
-  app.patch('/api/transactions/:id/transfer', requireRole('fechamento'), (req, res) => {
+  app.patch('/api/transactions/:id/transfer', requireRole('fechamento'), async (req, res) => {
     const tx = store.transactions.find((t) => t.id === req.params.id);
     if (!tx) {
       return res.status(404).json({ error: 'Lançamento não encontrado.' });
@@ -421,6 +470,11 @@ export function createApp({ store = defaultStore } = {}) {
       details: { transferido },
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.json({ transaction: tx });
   });
 
@@ -450,7 +504,7 @@ export function createApp({ store = defaultStore } = {}) {
     return res.json({ receipts });
   });
 
-  app.post('/api/receipts', requireRole('tesoureira'), (req, res) => {
+  app.post('/api/receipts', requireRole('tesoureira'), async (req, res) => {
     const { nome, data, tipoArquivo, tamanho, contentBase64, lancamentoId } = req.body || {};
     if (typeof nome !== 'string' || !nome.trim()) {
       return res.status(400).json({ error: 'Nome do arquivo do comprovante é obrigatório.' });
@@ -507,10 +561,15 @@ export function createApp({ store = defaultStore } = {}) {
       details: { lancamentoId: receipt.lancamentoId },
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.status(201).json({ receipt });
   });
 
-  app.patch('/api/receipts/:id/link', requireRole('tesoureira'), (req, res) => {
+  app.patch('/api/receipts/:id/link', requireRole('tesoureira'), async (req, res) => {
     const receipt = store.receipts.find((r) => r.id === req.params.id);
     if (!receipt) {
       return res.status(404).json({ error: 'Comprovante não encontrado.' });
@@ -555,6 +614,11 @@ export function createApp({ store = defaultStore } = {}) {
         : `Vínculo removido do comprovante ${receipt.nome}`,
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.json({ receipt });
   });
 
@@ -608,7 +672,7 @@ export function createApp({ store = defaultStore } = {}) {
     return res.json(reconciliation);
   });
 
-  app.post('/api/reconciliation/close', requireRole('fechamento'), (req, res) => {
+  app.post('/api/reconciliation/close', requireRole('fechamento'), async (req, res) => {
     const { month = '2026-12', externalSystemTotal, note, confirmWithDivergence } =
       req.body || {};
 
@@ -680,6 +744,11 @@ export function createApp({ store = defaultStore } = {}) {
       auditLogs: store.auditLogs,
     });
 
+    try {
+      await persistChurchState(store, req.user.churchId);
+    } catch (err) {
+      return res.status(500).json({ error: 'Erro ao salvar os dados no banco.', details: err.message });
+    }
     return res.json({ reconciliation: finalReconciliation });
   });
 

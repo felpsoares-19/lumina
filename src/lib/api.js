@@ -81,6 +81,12 @@ export const api = {
       body: payload,
       skipAuthReset: true,
     }),
+
+  getChurch: () => request('/api/church'),
+  createChurch: (nome) =>
+    request('/api/church', { method: 'POST', body: { nome } }),
+  joinChurch: (code) =>
+    request('/api/church/join', { method: 'POST', body: { code } }),
   me: () => request('/api/auth/me'),
 
   getDashboard: (month) => request(`/api/dashboard${buildQuery({ month })}`),

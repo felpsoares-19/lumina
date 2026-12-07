@@ -24,7 +24,15 @@ describe('API Express e RBAC — Lumina', () => {
       .post('/api/auth/register')
       .send({ nome, email, senha: 'SenhaForte@2026', role });
     expect(reg.status).toBe(201);
-    return reg.body.token;
+
+    // Rotas de dados exigem vínculo com um espaço de igreja: cria um
+    // espaço próprio para o usuário de teste e devolve o novo token.
+    const church = await request(app)
+      .post('/api/church')
+      .set('Authorization', `Bearer ${reg.body.token}`)
+      .send({ nome: `Igreja ${nome}` });
+    expect(church.status).toBe(201);
+    return church.body.token;
   }
 
   async function loginAs(role) {
@@ -316,6 +324,104 @@ describe('API Express e RBAC — Lumina', () => {
       closeRes.body.reconciliation.auditLogs.some(
         (log) => log.action === 'RECONCILIATION_CLOSED'
       )
+    ).toBe(true);
+  });
+
+  it('vincula tesoureira e fechamento ao mesmo espaço via código de acesso', async () => {
+    // A tesoureira registra e cria o espaço
+    const regA = await request(app)
+      .post('/api/auth/register')
+      .send({
+        nome: 'Maria Clara',
+        email: 'maria@lumina.local',
+        senha: 'SenhaForte@2026',
+        role: 'tesoureira',
+      });
+    expect(regA.status).toBe(201);
+    const tokenA = regA.body.token;
+
+    // Antes de criar o espaço, rotas de dados retornam 409 NO_CHURCH
+    const noChurch = await request(app)
+      .get('/api/dashboard')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(noChurch.status).toBe(409);
+    expect(noChurch.body.code).toBe('NO_CHURCH');
+
+    const createRes = await request(app)
+      .post('/api/church')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ nome: 'Igreja Evangélica Esperança' });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.user.churchId).toBeTruthy();
+    expect(createRes.body.user.churchNome).toBe('Igreja Evangélica Esperança');
+
+    // O código de acesso fica disponível via GET /api/church
+    const infoA = await request(app)
+      .get('/api/church')
+      .set('Authorization', `Bearer ${createRes.body.token}`);
+    expect(infoA.status).toBe(200);
+    const accessCode = infoA.body.church.accessCode;
+    expect(accessCode).toBeTruthy();
+
+    // Criar um segundo espaço retorna 409
+    const again = await request(app)
+      .post('/api/church')
+      .set('Authorization', `Bearer ${createRes.body.token}`)
+      .send({ nome: 'Outra Igreja' });
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe('ALREADY_IN_CHURCH');
+
+    // A pessoa do fechamento registra e entra com o código
+    const regB = await request(app)
+      .post('/api/auth/register')
+      .send({
+        nome: 'Lucas Andrade',
+        email: 'lucas@lumina.local',
+        senha: 'SenhaForte@2026',
+        role: 'fechamento',
+      });
+    expect(regB.status).toBe(201);
+
+    const badCode = await request(app)
+      .post('/api/church/join')
+      .set('Authorization', `Bearer ${regB.body.token}`)
+      .send({ code: 'CODIGO-INEXISTENTE' });
+    expect(badCode.status).toBe(404);
+
+    const joinRes = await request(app)
+      .post('/api/church/join')
+      .set('Authorization', `Bearer ${regB.body.token}`)
+      .send({ code: accessCode });
+    expect(joinRes.status).toBe(200);
+    expect(joinRes.body.user.churchId).toBe(createRes.body.user.churchId);
+    expect(joinRes.body.user.role).toBe('fechamento');
+
+    // Os dois veem o mesmo espaço e compartilham os dados
+    const infoB = await request(app)
+      .get('/api/church')
+      .set('Authorization', `Bearer ${joinRes.body.token}`);
+    expect(infoB.status).toBe(200);
+    expect(infoB.body.church.id).toBe(infoA.body.church.id);
+
+    const txA = await request(app)
+      .post('/api/transactions')
+      .set('Authorization', `Bearer ${createRes.body.token}`)
+      .send({
+        tipo: 'receita',
+        coletivo: true,
+        categoria: 'Oferta',
+        valor: 320,
+        data: '2026-10-05',
+        formaPagamento: 'Dinheiro',
+      });
+    expect(txA.status).toBe(201);
+
+    const listB = await request(app)
+      .get('/api/transactions')
+      .set('Authorization', `Bearer ${joinRes.body.token}`);
+    expect(listB.status).toBe(200);
+    expect(
+      listB.body.transactions.some((tx) => tx.categoria === 'Oferta' && tx.valor === 320)
     ).toBe(true);
   });
 });

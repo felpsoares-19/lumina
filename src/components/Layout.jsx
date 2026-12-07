@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -16,9 +16,11 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../lib/api';
 import { getInitials } from '../lib/format';
 import { LuminaLogo } from './ui/LuminaLogo';
 import { Badge } from './ui/Badge';
+import { AccessCodeCard } from '../pages/ChurchSetupPage';
 
 const NAV_ITEMS = [
   { id: 'dashboard', path: '/', label: 'Visão geral', Icon: LayoutDashboard },
@@ -106,6 +108,24 @@ function getPageMeta(pathname) {
 
 export function Layout({ children }) {
   const { user, logout, isTesoureira } = useAuth();
+  const [accessCode, setAccessCode] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    if (user?.churchId) {
+      api
+        .getChurch()
+        .then((info) => {
+          if (active) setAccessCode(info.church?.accessCode || null);
+        })
+        .catch(() => {});
+    } else {
+      setAccessCode(null);
+    }
+    return () => {
+      active = false;
+    };
+  }, [user?.churchId]);
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -244,6 +264,9 @@ export function Layout({ children }) {
 
         {/* Active Profile Footer + Logout */}
         <div className="p-3 border-t border-[#E5EBE7] space-y-2">
+          {!collapsed && accessCode && (
+            <AccessCodeCard code={accessCode} />
+          )}
           <div
             className={`flex items-center ${
               collapsed ? 'justify-center' : 'gap-3 px-2.5'
@@ -258,7 +281,7 @@ export function Layout({ children }) {
                   {user?.nome || 'Usuária'}
                 </div>
                 <div className="text-xs text-[#718078] truncate">
-                  {roleLabel} • Igreja Esperança
+                  {roleLabel} • {user?.churchNome || 'Igreja'}
                 </div>
               </div>
             )}

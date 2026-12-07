@@ -84,6 +84,9 @@ export function createMemoryStore() {
   const store = {
     storage: getStorageMode(),
     users: [],
+    churches: [],
+    memberships: [],
+    currentChurchId: null,
     members: createInitialMembers(),
     transactions: createInitialTransactions(),
     receipts: createInitialReceipts(),
@@ -127,25 +130,82 @@ export function createMemoryStore() {
 
 export const defaultStore = createMemoryStore();
 
-// Persistência de contas de acesso. Em modo Postgres, a tabela é criada
-// sob demanda (CREATE TABLE IF NOT EXISTS) na primeira consulta.
-let usersSchemaReady = false;
+// =============================================================================
+// Espaços por igreja (multi-tenant), contas e persistência por escopo
+// =============================================================================
+let appSchemaReady = false;
 
-async function withUsersPool(callback) {
+function randomAccessCode() {
+  return crypto.randomBytes(4).toString('hex').toUpperCase(); // 8 caracteres
+}
+
+function generateEntityId(prefix) {
+  return `${prefix}${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+}
+
+async function withAppPool(callback) {
   const pool = getPostgresPool();
   try {
-    if (!usersSchemaReady) {
+    if (!appSchemaReady) {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS lumina_users (
           id TEXT PRIMARY KEY,
           nome TEXT NOT NULL,
           email TEXT NOT NULL UNIQUE,
-          role TEXT NOT NULL,
+          default_role TEXT,
           password_hash TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);
-      usersSchemaReady = true;
+      // Migração leve da tabela de usuários legada (coluna role → default_role)
+      try {
+        await pool.query(
+          'ALTER TABLE lumina_users ADD COLUMN IF NOT EXISTS default_role TEXT'
+        );
+        await pool.query(
+          'UPDATE lumina_users SET default_role = role WHERE default_role IS NULL AND role IS NOT NULL'
+        );
+        await pool.query('ALTER TABLE lumina_users DROP COLUMN IF EXISTS role');
+      } catch {
+        // Tabela já está no formato novo
+      }
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS lumina_churches (
+          id TEXT PRIMARY KEY,
+          nome TEXT NOT NULL,
+          access_code TEXT NOT NULL UNIQUE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS lumina_memberships (
+          user_id TEXT NOT NULL,
+          church_id TEXT NOT NULL,
+          role TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          PRIMARY KEY (user_id, church_id)
+        )
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS lumina_state (
+          church_id TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      // Migração leve da tabela de usuários legada (coluna role → default_role)
+      try {
+        await pool.query(
+          'ALTER TABLE lumina_users ADD COLUMN IF NOT EXISTS default_role TEXT'
+        );
+        await pool.query(
+          'UPDATE lumina_users SET default_role = role WHERE default_role IS NULL AND role IS NOT NULL'
+        );
+        await pool.query('ALTER TABLE lumina_users DROP COLUMN IF EXISTS role');
+      } catch {
+        // Tabela já está no formato novo
+      }
+      appSchemaReady = true;
     }
     return await callback(pool);
   } finally {
@@ -163,9 +223,9 @@ export function generateUserId(store) {
 export async function findUserByEmail(store, email) {
   const normalized = String(email).trim().toLowerCase();
   if (getStorageMode() === 'postgres') {
-    return withUsersPool(async (pool) => {
+    return withAppPool(async (pool) => {
       const res = await pool.query(
-        'SELECT id, nome, email, role, password_hash FROM lumina_users WHERE email = $1',
+        'SELECT id, nome, email, default_role, password_hash FROM lumina_users WHERE email = $1',
         [normalized]
       );
       if (!res.rows[0]) return null;
@@ -174,7 +234,7 @@ export async function findUserByEmail(store, email) {
         id: row.id,
         nome: row.nome,
         email: row.email,
-        role: row.role,
+        defaultRole: row.default_role || 'tesoureira',
         passwordHash: row.password_hash,
       };
     });
@@ -184,15 +244,163 @@ export async function findUserByEmail(store, email) {
 
 export async function insertUser(store, user) {
   if (getStorageMode() === 'postgres') {
-    return withUsersPool(async (pool) => {
+    return withAppPool(async (pool) => {
       await pool.query(
-        `INSERT INTO lumina_users (id, nome, email, role, password_hash)
+        `INSERT INTO lumina_users (id, nome, email, default_role, password_hash)
          VALUES ($1, $2, $3, $4, $5)`,
-        [user.id, user.nome, user.email, user.role, user.passwordHash]
+        [user.id, user.nome, user.email, user.defaultRole, user.passwordHash]
       );
       return user;
     });
   }
   store.users.push(user);
   return user;
+}
+
+export async function createChurchRecord(store, nome) {
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const church = {
+          id: generateEntityId('ig'),
+          nome: nome.trim(),
+          accessCode: randomAccessCode(),
+        };
+        try {
+          await pool.query(
+            'INSERT INTO lumina_churches (id, nome, access_code) VALUES ($1, $2, $3)',
+            [church.id, church.nome, church.accessCode]
+          );
+          return church;
+        } catch (err) {
+          if (err.code === '23505') continue; // access_code duplicado, tenta de novo
+          throw err;
+        }
+      }
+      throw new Error('Não foi possível gerar um código de acesso único.');
+    });
+  }
+  const church = {
+    id: generateEntityId('ig'),
+    nome: nome.trim(),
+    accessCode: randomAccessCode(),
+  };
+  store.churches.push(church);
+  return church;
+}
+
+export async function findChurchByCode(store, code) {
+  const normalized = String(code).trim().toUpperCase();
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      const res = await pool.query(
+        'SELECT id, nome, access_code FROM lumina_churches WHERE access_code = $1',
+        [normalized]
+      );
+      if (!res.rows[0]) return null;
+      return {
+        id: res.rows[0].id,
+        nome: res.rows[0].nome,
+        accessCode: res.rows[0].access_code,
+      };
+    });
+  }
+  return store.churches.find((c) => c.accessCode === normalized) || null;
+}
+
+export async function getChurchById(store, churchId) {
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      const res = await pool.query(
+        'SELECT id, nome, access_code FROM lumina_churches WHERE id = $1',
+        [churchId]
+      );
+      if (!res.rows[0]) return null;
+      return {
+        id: res.rows[0].id,
+        nome: res.rows[0].nome,
+        accessCode: res.rows[0].access_code,
+      };
+    });
+  }
+  return store.churches.find((c) => c.id === churchId) || null;
+}
+
+export async function insertMembership(store, userId, churchId, role) {
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      await pool.query(
+        'INSERT INTO lumina_memberships (user_id, church_id, role) VALUES ($1, $2, $3)',
+        [userId, churchId, role]
+      );
+      return { userId, churchId, role };
+    });
+  }
+  const membership = { userId, churchId, role };
+  store.memberships.push(membership);
+  return membership;
+}
+
+export async function findMembershipsByUser(store, userId) {
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      const res = await pool.query(
+        'SELECT user_id, church_id, role FROM lumina_memberships WHERE user_id = $1 ORDER BY created_at ASC',
+        [userId]
+      );
+      return res.rows.map((r) => ({ userId: r.user_id, churchId: r.church_id, role: r.role }));
+    });
+  }
+  return store.memberships.filter((m) => m.userId === userId);
+}
+
+// Carrega o estado financeiro da igreja do banco para a memória (cold start)
+export async function ensureChurchState(store, churchId) {
+  if (getStorageMode() !== 'postgres') {
+    store.currentChurchId = store.currentChurchId || churchId || 'local';
+    return store;
+  }
+  if (store.currentChurchId === churchId && store.__hydrated) {
+    return store;
+  }
+  const data = await withAppPool(async (pool) => {
+    const res = await pool.query('SELECT data FROM lumina_state WHERE church_id = $1', [
+      churchId,
+    ]);
+    return res.rows[0]?.data || null;
+  });
+
+  store.members = data?.members || [];
+  store.transactions = data?.transactions || [];
+  store.receipts = data?.receipts || [];
+  store.reconciliations = data?.reconciliations || {};
+  store.auditLogs = data?.auditLogs || [];
+  store.nextSeq = data?.nextSeq || 100;
+  store.currentChurchId = churchId;
+  store.__hydrated = true;
+  return store;
+}
+
+// Salva o estado financeiro da igreja após mutações (write-through)
+export async function persistChurchState(store, churchId) {
+  if (getStorageMode() !== 'postgres') {
+    return store;
+  }
+  const data = {
+    members: store.members,
+    transactions: store.transactions,
+    receipts: store.receipts,
+    reconciliations: store.reconciliations,
+    auditLogs: store.auditLogs,
+    nextSeq: store.nextSeq,
+  };
+  await withAppPool(async (pool) => {
+    await pool.query(
+      `INSERT INTO lumina_state (church_id, data, updated_at)
+       VALUES ($1, $2, now())
+       ON CONFLICT (church_id) DO UPDATE SET data = $2, updated_at = now()`,
+      [churchId, JSON.stringify(data)]
+    );
+  });
+  return store;
 }

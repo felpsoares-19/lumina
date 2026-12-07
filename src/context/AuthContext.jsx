@@ -57,6 +57,22 @@ export function AuthProvider({ children }) {
     return res.user;
   }, []);
 
+  const applySession = useCallback((res) => {
+    setStoredToken(res.token);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const createChurch = useCallback(
+    async (nome) => applySession(await api.createChurch(nome)),
+    [applySession]
+  );
+
+  const joinChurch = useCallback(
+    async (code) => applySession(await api.joinChurch(code)),
+    [applySession]
+  );
+
   const isTesoureira = user?.role === 'tesoureira';
   const isFechamento = user?.role === 'fechamento';
 
@@ -67,6 +83,8 @@ export function AuthProvider({ children }) {
         loading,
         login,
         register,
+        createChurch,
+        joinChurch,
         logout,
         isTesoureira,
         isFechamento,
