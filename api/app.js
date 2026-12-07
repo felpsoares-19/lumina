@@ -8,7 +8,7 @@ import {
   requireAuth,
   requireRole,
   handleLogin,
-  handleDemoLogin,
+  handleRegister,
   handleMe,
 } from './auth.js';
 import {
@@ -49,8 +49,8 @@ export function createApp({ store = defaultStore } = {}) {
     return res.json({ ok: true, storage });
   });
 
-  app.post('/api/auth/login', handleLogin);
-  app.post('/api/auth/demo-login', handleDemoLogin);
+  app.post('/api/auth/login', (req, res) => handleLogin(req, res, store));
+  app.post('/api/auth/register', (req, res) => handleRegister(req, res, store));
 
   // Protect all remaining /api/* routes
   app.use('/api', requireAuth);

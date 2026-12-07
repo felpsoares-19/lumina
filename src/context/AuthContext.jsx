@@ -50,8 +50,8 @@ export function AuthProvider({ children }) {
     return res.user;
   }, []);
 
-  const demoLogin = useCallback(async (role) => {
-    const res = await api.demoLogin(role);
+  const register = useCallback(async (payload) => {
+    const res = await api.register(payload);
     setStoredToken(res.token);
     setUser(res.user);
     return res.user;
@@ -66,7 +66,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
-        demoLogin,
+        register,
         logout,
         isTesoureira,
         isFechamento,

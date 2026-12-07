@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import pg from 'pg';
 
 export function getStorageMode() {
@@ -82,6 +83,7 @@ function createInitialReceipts() {
 export function createMemoryStore() {
   const store = {
     storage: getStorageMode(),
+    users: [],
     members: createInitialMembers(),
     transactions: createInitialTransactions(),
     receipts: createInitialReceipts(),
@@ -124,3 +126,73 @@ export function createMemoryStore() {
 }
 
 export const defaultStore = createMemoryStore();
+
+// Persistência de contas de acesso. Em modo Postgres, a tabela é criada
+// sob demanda (CREATE TABLE IF NOT EXISTS) na primeira consulta.
+let usersSchemaReady = false;
+
+async function withUsersPool(callback) {
+  const pool = getPostgresPool();
+  try {
+    if (!usersSchemaReady) {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS lumina_users (
+          id TEXT PRIMARY KEY,
+          nome TEXT NOT NULL,
+          email TEXT NOT NULL UNIQUE,
+          role TEXT NOT NULL,
+          password_hash TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      usersSchemaReady = true;
+    }
+    return await callback(pool);
+  } finally {
+    await pool.end();
+  }
+}
+
+export function generateUserId(store) {
+  if (getStorageMode() === 'postgres') {
+    return crypto.randomUUID();
+  }
+  return store.generateId('u');
+}
+
+export async function findUserByEmail(store, email) {
+  const normalized = String(email).trim().toLowerCase();
+  if (getStorageMode() === 'postgres') {
+    return withUsersPool(async (pool) => {
+      const res = await pool.query(
+        'SELECT id, nome, email, role, password_hash FROM lumina_users WHERE email = $1',
+        [normalized]
+      );
+      if (!res.rows[0]) return null;
+      const row = res.rows[0];
+      return {
+        id: row.id,
+        nome: row.nome,
+        email: row.email,
+        role: row.role,
+        passwordHash: row.password_hash,
+      };
+    });
+  }
+  return store.users.find((u) => u.email === normalized) || null;
+}
+
+export async function insertUser(store, user) {
+  if (getStorageMode() === 'postgres') {
+    return withUsersPool(async (pool) => {
+      await pool.query(
+        `INSERT INTO lumina_users (id, nome, email, role, password_hash)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [user.id, user.nome, user.email, user.role, user.passwordHash]
+      );
+      return user;
+    });
+  }
+  store.users.push(user);
+  return user;
+}

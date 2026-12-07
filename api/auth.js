@@ -1,7 +1,15 @@
-import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { getStorageMode } from './store.js';
+import crypto from 'node:crypto';
+import {
+  getStorageMode,
+  getPostgresPool,
+  findUserByEmail,
+  insertUser,
+  generateUserId,
+} from './store.js';
+
+const ROLES = ['tesoureira', 'fechamento'];
 
 let runtimeDevSecret = null;
 
@@ -18,28 +26,21 @@ export function getJwtSecret() {
   return runtimeDevSecret;
 }
 
-const DEMO_USERS = [
-  {
-    id: 'u-tesoureira',
-    nome: 'Maria Clara',
-    email: 'tesoureira@lumina.local',
-    role: 'tesoureira',
-    passwordHash: bcrypt.hashSync(
-      process.env.LUMINA_TESOUREIRA_PASSWORD || 'Lumina@2026',
-      8
-    ),
-  },
-  {
-    id: 'u-fechamento',
-    nome: 'Lucas Andrade',
-    email: 'fechamento@lumina.local',
-    role: 'fechamento',
-    passwordHash: bcrypt.hashSync(
-      process.env.LUMINA_FECHAMENTO_PASSWORD || 'Lumina@2026',
-      8
-    ),
-  },
-];
+function signAuthToken(user) {
+  try {
+    return jwt.sign(sanitizeUser(user), getJwtSecret(), {
+      subject: user.id,
+      expiresIn: '8h',
+    });
+  } catch (err) {
+    const wrapped = new Error(
+      'Servidor mal configurado: defina a variável de ambiente JWT_SECRET.'
+    );
+    wrapped.statusCode = 503;
+    wrapped.cause = err;
+    throw wrapped;
+  }
+}
 
 export function sanitizeUser(user) {
   return {
@@ -50,16 +51,8 @@ export function sanitizeUser(user) {
   };
 }
 
-export function signAuthToken(user) {
-  const payload = sanitizeUser(user);
-  return jwt.sign(payload, getJwtSecret(), {
-    subject: user.id,
-    expiresIn: '8h',
-  });
-}
-
 export function verifyAuthToken(token) {
-  return jwt.verify(token, getJwtSecret());
+  return jwt.verify(token, getJwtSecret() || '');
 }
 
 export function requireAuth(req, res, next) {
@@ -96,41 +89,82 @@ export function requireRole(...roles) {
   };
 }
 
-export function handleLogin(req, res) {
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateCredentials({ nome, email, senha }) {
+  const errors = {};
+  if (typeof nome !== 'string' || nome.trim().length < 2) {
+    errors.nome = 'Informe seu nome completo.';
+  }
+  if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+    errors.email = 'Informe um e-mail válido.';
+  }
+  if (typeof senha !== 'string' || senha.length < 8) {
+    errors.senha = 'A senha deve ter pelo menos 8 caracteres.';
+  }
+  return errors;
+}
+
+export async function handleLogin(req, res, store) {
   const { email, senha } = req.body || {};
   if (typeof email !== 'string' || typeof senha !== 'string' || !email.trim() || !senha) {
     return res.status(400).json({ error: 'Informe e-mail e senha.' });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const user = DEMO_USERS.find((u) => u.email.toLowerCase() === normalizedEmail);
-  if (!user || !bcrypt.compareSync(senha, user.passwordHash)) {
-    return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
-  }
+  try {
+    const user = await findUserByEmail(store, email.trim());
+    if (!user || !bcrypt.compareSync(senha, user.passwordHash)) {
+      return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
+    }
 
-  const safeUser = sanitizeUser(user);
-  const token = signAuthToken(safeUser);
-  return res.json({ token, user: safeUser });
+    const safeUser = sanitizeUser(user);
+    return res.json({ token: signAuthToken(safeUser), user: safeUser });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    return res.status(500).json({ error: 'Erro interno ao autenticar.', details: err.message });
+  }
 }
 
-export function handleDemoLogin(req, res) {
-  if (getStorageMode() !== 'memory') {
-    return res.status(403).json({
-      error: 'Login de demonstração disponível apenas em modo sintético.',
-    });
+export async function handleRegister(req, res, store) {
+  const { nome, email, senha, role } = req.body || {};
+
+  const errors = validateCredentials({ nome, email, senha });
+  const normalizedRole = role === undefined || role === '' ? 'tesoureira' : role;
+  if (!ROLES.includes(normalizedRole)) {
+    errors.role = 'Perfil inválido. Escolha "tesoureira" ou "fechamento".';
+  }
+  if (Object.keys(errors).length > 0) {
+    return res.status(400).json({ error: 'Dados de cadastro inválidos.', errors });
   }
 
-  const { role } = req.body || {};
-  if (role !== 'tesoureira' && role !== 'fechamento') {
-    return res.status(400).json({
-      error: 'Perfil inválido. Informe "tesoureira" ou "fechamento".',
-    });
-  }
+  const normalizedEmail = email.trim().toLowerCase();
 
-  const user = DEMO_USERS.find((u) => u.role === role);
-  const safeUser = sanitizeUser(user);
-  const token = signAuthToken(safeUser);
-  return res.json({ token, user: safeUser });
+  try {
+    const existing = await findUserByEmail(store, normalizedEmail);
+    if (existing) {
+      return res.status(409).json({ error: 'Já existe uma conta com este e-mail.' });
+    }
+
+    const user = {
+      id: generateUserId(store),
+      nome: nome.trim(),
+      email: normalizedEmail,
+      role: normalizedRole,
+      passwordHash: bcrypt.hashSync(senha, 10),
+    };
+
+    await insertUser(store, user);
+
+    const safeUser = sanitizeUser(user);
+    return res.status(201).json({ token: signAuthToken(safeUser), user: safeUser });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
+    return res.status(500).json({ error: 'Erro interno ao criar a conta.', details: err.message });
+  }
 }
 
 export function handleMe(req, res) {

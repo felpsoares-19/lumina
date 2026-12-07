@@ -18,10 +18,20 @@ describe('API Express e RBAC — Lumina', () => {
     process.env.LUMINA_STORAGE = originalStorage;
   });
 
+  async function registerAndLogin(role, nome) {
+    const email = `${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@lumina.local`;
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ nome, email, senha: 'SenhaForte@2026', role });
+    expect(reg.status).toBe(201);
+    return reg.body.token;
+  }
+
   async function loginAs(role) {
-    const res = await request(app).post('/api/auth/demo-login').send({ role });
-    expect(res.status).toBe(200);
-    return res.body.token;
+    return registerAndLogin(
+      role,
+      role === 'tesoureira' ? 'Maria Clara' : 'Lucas Andrade'
+    );
   }
 
   it('expõe /api/health público e exige autenticação nas rotas protegidas', async () => {
@@ -36,30 +46,53 @@ describe('API Express e RBAC — Lumina', () => {
     expect(unauthMe.status).toBe(401);
   });
 
-  it('autentica via email/senha com bcryptjs e restringe demo-login ao modo sintético', async () => {
-    const loginOk = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'tesoureira@lumina.local', senha: process.env.LUMINA_TESOUREIRA_PASSWORD || 'Lumina@2026' });
-    expect(loginOk.status).toBe(200);
-    expect(loginOk.body.user.role).toBe('tesoureira');
-    expect(loginOk.body.token).toBeTruthy();
+  it('cadastra conta, autentica via email/senha com bcryptjs e rejeita duplicados', async () => {
+    const registerRes = await request(app)
+      .post('/api/auth/register')
+      .send({
+        nome: 'Maria Clara',
+        email: 'tesoureira@lumina.local',
+        senha: 'Lumina@2026',
+        role: 'tesoureira',
+      });
+    expect(registerRes.status).toBe(201);
+    expect(registerRes.body.user.role).toBe('tesoureira');
+    expect(registerRes.body.token).toBeTruthy();
 
     const meRes = await request(app)
       .get('/api/auth/me')
-      .set('Authorization', `Bearer ${loginOk.body.token}`);
+      .set('Authorization', `Bearer ${registerRes.body.token}`);
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.email).toBe('tesoureira@lumina.local');
+
+    const loginOk = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'tesoureira@lumina.local', senha: 'Lumina@2026' });
+    expect(loginOk.status).toBe(200);
+    expect(loginOk.body.token).toBeTruthy();
 
     const loginFail = await request(app)
       .post('/api/auth/login')
       .send({ email: 'tesoureira@lumina.local', senha: 'errada' });
     expect(loginFail.status).toBe(401);
 
-    process.env.LUMINA_STORAGE = 'postgres';
-    const demoBlocked = await request(app)
-      .post('/api/auth/demo-login')
-      .send({ role: 'tesoureira' });
-    expect(demoBlocked.status).toBe(403);
+    const duplicate = await request(app)
+      .post('/api/auth/register')
+      .send({
+        nome: 'Outra Pessoa',
+        email: 'TESOUREIRA@lumina.local',
+        senha: 'OutraSenha@123',
+        role: 'fechamento',
+      });
+    expect(duplicate.status).toBe(409);
+
+    const invalid = await request(app)
+      .post('/api/auth/register')
+      .send({ nome: 'X', email: 'sem-email', senha: '123', role: 'outro' });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.errors).toEqual(
+      expect.objectContaining({ nome: expect.any(String), email: expect.any(String), senha: expect.any(String), role: expect.any(String) })
+    );
   });
 
   it('aplica RBAC rigoroso entre tesoureira e fechamento', async () => {

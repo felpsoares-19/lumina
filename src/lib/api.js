@@ -75,10 +75,10 @@ export const api = {
       body: { email, senha },
       skipAuthReset: true,
     }),
-  demoLogin: (role) =>
-    request('/api/auth/demo-login', {
+  register: (payload) =>
+    request('/api/auth/register', {
       method: 'POST',
-      body: { role },
+      body: payload,
       skipAuthReset: true,
     }),
   me: () => request('/api/auth/me'),

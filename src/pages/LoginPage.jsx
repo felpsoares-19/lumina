@@ -1,47 +1,70 @@
 import React, { useState } from 'react';
-import { Lock, Mail, ShieldCheck, UserCheck, ArrowRight } from 'lucide-react';
+import { Lock, Mail, User, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { LuminaLogo } from '../components/ui/LuminaLogo';
 import { Alert } from '../components/ui/Alert';
 
 export function LoginPage() {
-  const { login, demoLogin } = useAuth();
+  const { login, register } = useAuth();
   const { showToast } = useToast();
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [role, setRole] = useState('tesoureira');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [demoLoadingRole, setDemoLoadingRole] = useState(null);
+
+  const switchMode = (next) => {
+    setMode(next);
+    setError('');
+    setFieldErrors({});
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!email.trim() || !senha) {
-      setError('Informe seu e-mail e senha para entrar.');
+    setFieldErrors({});
+
+    if (mode === 'login') {
+      if (!email.trim() || !senha) {
+        setError('Informe seu e-mail e senha para entrar.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const user = await login(email.trim(), senha);
+        showToast(`Bem-vindo(a), ${user.nome}.`, 'success');
+      } catch (err) {
+        setError(err.message || 'Não foi possível entrar. Verifique e-mail e senha.');
+      } finally {
+        setLoading(false);
+      }
       return;
     }
+
+    const nextErrors = {};
+    if (nome.trim().length < 2) nextErrors.nome = 'Informe seu nome completo.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = 'Informe um e-mail válido.';
+    if (senha.length < 8) nextErrors.senha = 'A senha deve ter pelo menos 8 caracteres.';
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
     setLoading(true);
     try {
-      const user = await login(email.trim(), senha);
-      showToast(`Bem-vindo(a), ${user.nome}.`, 'success');
+      const user = await register({ nome: nome.trim(), email: email.trim(), senha, role });
+      showToast(`Conta criada. Bem-vindo(a), ${user.nome}.`, 'success');
     } catch (err) {
-      setError(err.message || 'Não foi possível entrar. Verifique e-mail e senha.');
+      if (err.data?.errors) {
+        setFieldErrors(err.data.errors);
+      }
+      setError(err.message || 'Não foi possível criar a conta.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleDemoLogin = async (role) => {
-    setError('');
-    setDemoLoadingRole(role);
-    try {
-      const user = await demoLogin(role);
-      showToast(`Acesso rápido iniciado como ${user.nome}.`, 'success');
-    } catch (err) {
-      setError(err.message || 'Erro ao iniciar acesso de demonstração.');
-    } finally {
-      setDemoLoadingRole(null);
     }
   };
 
@@ -63,23 +86,91 @@ export function LoginPage() {
 
         {/* Main Card */}
         <div className="lumina-card p-6 sm:p-7 space-y-5">
+          {/* Mode Toggle */}
+          <div className="grid grid-cols-2 gap-2.5 p-1 bg-[#F6F8F6] border border-[#E5EBE7] rounded-[12px]">
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className={`py-2 px-3 rounded-[9px] text-[13px] font-medium transition-all lumina-focus ${
+                mode === 'login'
+                  ? 'bg-[#1E5B50] text-white shadow-xs'
+                  : 'text-[#5C6B63] hover:text-[#202D29]'
+              }`}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('register')}
+              className={`py-2 px-3 rounded-[9px] text-[13px] font-medium transition-all lumina-focus ${
+                mode === 'register'
+                  ? 'bg-[#1E5B50] text-white shadow-xs'
+                  : 'text-[#5C6B63] hover:text-[#202D29]'
+              }`}
+            >
+              Criar conta
+            </button>
+          </div>
+
           <div>
-            <h2 className="text-[16px] font-semibold text-[#202D29]">Entrar na tesouraria</h2>
+            <h2 className="text-[16px] font-semibold text-[#202D29]">
+              {mode === 'login' ? 'Entrar na tesouraria' : 'Criar conta da tesouraria'}
+            </h2>
             <p className="text-xs text-[#718078] mt-0.5">
-              Acesse com suas credenciais ou escolha um perfil de demonstração abaixo.
+              {mode === 'login'
+                ? 'Acesse com seu e-mail e senha cadastrados.'
+                : 'Cadastre o acesso para a pessoa responsável pela tesouraria ou pelo fechamento.'}
             </p>
           </div>
 
-          {error && <Alert type="error" title="Acesso não autorizado" description={error} />}
+          {error && (
+            <Alert
+              type="error"
+              title={mode === 'login' ? 'Acesso não autorizado' : 'Não foi possível cadastrar'}
+              description={error}
+            />
+          )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {mode === 'register' && (
+              <div>
+                <label
+                  htmlFor="auth-nome"
+                  className="block text-[13px] font-medium text-[#202D29] mb-1.5"
+                >
+                  Nome completo
+                </label>
+                <div className="relative">
+                  <User
+                    className="w-4 h-4 text-[#718078] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={1.75}
+                  />
+                  <input
+                    id="auth-nome"
+                    type="text"
+                    autoComplete="name"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    placeholder="Ex.: Maria Clara"
+                    className={`lumina-input pl-10 ${fieldErrors.nome ? 'lumina-input-error' : ''}`}
+                  />
+                </div>
+                {fieldErrors.nome && (
+                  <p className="text-xs text-[#B94C4C] mt-1">{fieldErrors.nome}</p>
+                )}
+              </div>
+            )}
+
             <div>
-              <label htmlFor="login-email" className="block text-[13px] font-medium text-[#202D29] mb-1.5">
+              <label
+                htmlFor="login-email"
+                className="block text-[13px] font-medium text-[#202D29] mb-1.5"
+              >
                 E-mail
               </label>
               <div className="relative">
                 <Mail
-                  className="w-4 h-4 text-[#718078] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-[#718078] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -88,116 +179,87 @@ export function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tesoureira@lumina.local"
-                  className="lumina-input pl-10"
+                  placeholder="voce@igreja.com.br"
+                  className={`lumina-input pl-10 ${fieldErrors.email ? 'lumina-input-error' : ''}`}
                 />
               </div>
+              {fieldErrors.email && (
+                <p className="text-xs text-[#B94C4C] mt-1">{fieldErrors.email}</p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="login-senha" className="block text-[13px] font-medium text-[#202D29] mb-1.5">
+              <label
+                htmlFor="login-senha"
+                className="block text-[13px] font-medium text-[#202D29] mb-1.5"
+              >
                 Senha
               </label>
               <div className="relative">
                 <Lock
-                  className="w-4 h-4 text-[#718078] absolute left-3.5 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-[#718078] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
                   id="login-senha"
                   type="password"
-                  autoComplete="current-password"
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
-                  placeholder="••••••••"
-                  className="lumina-input pl-10"
+                  placeholder={mode === 'register' ? 'Mínimo de 8 caracteres' : '••••••••'}
+                  className={`lumina-input pl-10 ${fieldErrors.senha ? 'lumina-input-error' : ''}`}
                 />
               </div>
+              {fieldErrors.senha && (
+                <p className="text-xs text-[#B94C4C] mt-1">{fieldErrors.senha}</p>
+              )}
             </div>
+
+            {mode === 'register' && (
+              <div>
+                <label
+                  htmlFor="auth-role"
+                  className="block text-[13px] font-medium text-[#202D29] mb-1.5"
+                >
+                  Perfil de acesso
+                </label>
+                <select
+                  id="auth-role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className={`lumina-input ${fieldErrors.role ? 'lumina-input-error' : ''}`}
+                >
+                  <option value="tesoureira">
+                    Tesoureira — registra lançamentos, membros e comprovantes
+                  </option>
+                  <option value="fechamento">
+                    Fechamento — confere transferências e fecha o mês
+                  </option>
+                </select>
+                {fieldErrors.role && (
+                  <p className="text-xs text-[#B94C4C] mt-1">{fieldErrors.role}</p>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
-              disabled={loading || demoLoadingRole !== null}
+              disabled={loading}
               className="w-full lumina-btn-primary py-2.5 px-4 flex items-center justify-center gap-2 lumina-focus"
             >
               {loading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin-slow" />
-                  <span>Entrando...</span>
+                  <span>{mode === 'login' ? 'Entrando...' : 'Criando conta...'}</span>
                 </>
               ) : (
                 <>
-                  <span>Entrar</span>
+                  <span>{mode === 'login' ? 'Entrar' : 'Criar conta'}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </>
               )}
             </button>
           </form>
-
-          <div className="relative py-1">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#E5EBE7]" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-white px-3 text-xs text-[#718078] font-medium">
-                Acesso rápido de demonstração
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              disabled={loading || demoLoadingRole !== null}
-              onClick={() => handleDemoLogin('tesoureira')}
-              className="w-full p-3 rounded-[10px] border border-[#D2DDD7] bg-[#FAFBF9] hover:border-[#1E5B50] hover:bg-[#E3EEE8]/40 transition-colors text-left flex items-center justify-between gap-3 lumina-focus disabled:opacity-60"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-[8px] bg-[#E3EEE8] text-[#1E5B50] flex items-center justify-center shrink-0">
-                  <UserCheck className="w-4 h-4" strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-semibold text-[#202D29] truncate">
-                    Entrar como Tesoureira (Maria Clara)
-                  </div>
-                  <div className="text-xs text-[#718078] truncate">
-                    Registra lançamentos, membros e comprovantes
-                  </div>
-                </div>
-              </div>
-              {demoLoadingRole === 'tesoureira' ? (
-                <span className="w-4 h-4 border-2 border-[#1E5B50]/30 border-t-[#1E5B50] rounded-full animate-spin-slow shrink-0" />
-              ) : (
-                <ArrowRight className="w-4 h-4 text-[#5C6B63] shrink-0" strokeWidth={1.75} />
-              )}
-            </button>
-
-            <button
-              type="button"
-              disabled={loading || demoLoadingRole !== null}
-              onClick={() => handleDemoLogin('fechamento')}
-              className="w-full p-3 rounded-[10px] border border-[#D2DDD7] bg-[#FAFBF9] hover:border-[#15566A] hover:bg-[#E5F0F3]/50 transition-colors text-left flex items-center justify-between gap-3 lumina-focus disabled:opacity-60"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-[8px] bg-[#E5F0F3] text-[#15566A] flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-[13px] font-semibold text-[#202D29] truncate">
-                    Entrar como Fechamento (Lucas Andrade)
-                  </div>
-                  <div className="text-xs text-[#718078] truncate">
-                    Confere transferências ao PROMESSA MAIS e fecha o mês
-                  </div>
-                </div>
-              </div>
-              {demoLoadingRole === 'fechamento' ? (
-                <span className="w-4 h-4 border-2 border-[#15566A]/30 border-t-[#15566A] rounded-full animate-spin-slow shrink-0" />
-              ) : (
-                <ArrowRight className="w-4 h-4 text-[#5C6B63] shrink-0" strokeWidth={1.75} />
-              )}
-            </button>
-          </div>
         </div>
 
         <p className="text-center text-xs text-[#718078]">
