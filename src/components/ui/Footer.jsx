@@ -12,7 +12,7 @@ export function Footer() {
 
   return (
     <footer className="no-print border-t border-[#E5EBE7] bg-[#FAFBF9]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col items-center justify-center gap-1.5 text-center">
         <p className="text-xs text-[#718078]">
           © {APP_OWNER_YEAR} {APP_OWNER} • Lumina — Gestão Financeira Eclesiástica
         </p>

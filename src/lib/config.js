@@ -3,4 +3,4 @@
 // (ex.: '5511987654321') para habilitar o botão de suporte no rodapé.
 export const APP_OWNER = 'Felipe Soares';
 export const APP_OWNER_YEAR = new Date().getFullYear();
-export const SUPPORT_WHATSAPP = '';
+export const SUPPORT_WHATSAPP = '5579981247058';
