@@ -391,13 +391,15 @@ export async function findMembershipsByUser(store, userId) {
   return store.memberships.filter((m) => m.userId === userId);
 }
 
-// Carrega o estado financeiro da igreja do banco para a memória (cold start)
+// Carrega o estado financeiro da igreja do banco para a memória.
+// Em serverless (Vercel) várias instâncias atendem em paralelo: hidratar
+// sempre do banco evita dados desatualizados entre instâncias.
 export async function ensureChurchState(store, churchId) {
   if (getStorageMode() !== 'postgres') {
     store.currentChurchId = store.currentChurchId || churchId || 'local';
     return store;
   }
-  if (store.currentChurchId === churchId && store.__hydrated) {
+  if (!churchId) {
     return store;
   }
   const data = await withAppPool(async (pool) => {
