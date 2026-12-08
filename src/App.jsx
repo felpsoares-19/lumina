@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { Layout } from './components/Layout';
 import { LuminaLogo } from './components/ui/LuminaLogo';
+import { Footer } from './components/ui/Footer';
 import { LoginPage } from './pages/LoginPage';
 import { ChurchSetupPage } from './pages/ChurchSetupPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -91,7 +92,10 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <AppRoutes />
+          <div className="flex flex-col min-h-screen">
+            <AppRoutes />
+            <Footer />
+          </div>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>
