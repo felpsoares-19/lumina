@@ -31,11 +31,11 @@ O botão de impressão delega a geração de arquivo ao navegador; não há gera
 
 O repositório contém frontend (`src/`), API (`api/`), testes (`tests/`), configuração Vercel e scripts de desenvolvimento. A tecnologia inclui React 18, Vite, Node.js/Express, JWT, bcryptjs e o cliente `pg` para PostgreSQL.
 
-**Persistência:** contas, igrejas e o estado financeiro de cada igreja são gravados no PostgreSQL (`lumina_users`, `lumina_churches`, `lumina_memberships`, `lumina_state`). O estado financeiro é salvo como um snapshot JSONB por igreja, atualizado após cada operação de escrita. Em modo de desenvolvimento e testes (`LUMINA_STORAGE=memory`) tudo roda em memória com dados sintéticos. Como o snapshot é por igreja, escritas simultâneas muito próximas de duas pessoas diferentes podem se sobrepor — aceitável para o tamanho do nosso uso, mas é um limite que conheço.
+**Persistência:** contas, igrejas e o estado financeiro de cada igreja são gravados no PostgreSQL (Neon; tabelas `lumina_users`, `lumina_churches`, `lumina_memberships`, `lumina_state`). O estado é recarregado do banco a cada requisição — sem cópia desatualizada entre instâncias serverless. Em modo de desenvolvimento e testes (`LUMINA_STORAGE=memory`) tudo roda em memória com dados sintéticos. Como o estado financeiro é um snapshot JSONB por igreja, escritas simultâneas no mesmo segundo de duas pessoas podem se sobrepor — aceitável para o tamanho do nosso uso, mas é um limite que conheço. Validado no deploy real: `/api/health` responde `storage: "postgres"`.
 
 **Autenticação e autorização:** o cadastro é público e a pessoa escolhe o perfil desejado, mas o acesso aos dados só acontece depois de entrar em um espaço de igreja com o código de convite — sem o código, nenhuma rota de dados responde. O perfil continua válido porque define o que a pessoa faz *dentro* do espaço. Ainda não há rate limit no login nem administrador para gerenciar contas.
 
-**Deployment:** o deploy roda na Vercel via GitHub. Ele exige as variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL` configuradas no painel; sem `JWT_SECRET` a API responde 503 com mensagem clara, em vez de subir sem segurança.
+**Deployment:** o deploy roda na Vercel via GitHub (`lumina-financeiro.vercel.app`), com as variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL` configuradas; sem `JWT_SECRET` a API responde 503 com mensagem clara, em vez de subir sem segurança. O PWA (manifest + service worker) permite instalar o app na tela inicial sem barra de endereço, e o `index.html` nunca é cacheado — evita a tela branca de cache antigo entre deploys.
 
 ## Fluxo que quero apoiar
 
