@@ -1,6 +1,6 @@
 # Resumo da API — Lumina
 
-Este documento descreve as rotas encontradas no código de `main`. As rotas de dados operam sobre o PostgreSQL quando `LUMINA_STORAGE=postgres` (padrão do deploy) e em memória com dados sintéticos em desenvolvimento e testes. As senhas são armazenadas com hash bcrypt e todas as queries usam SQL parametrizado.
+Este documento descreve as rotas encontradas no código de `main` (API em Express 5, que encaminha erros assíncronos ao handler de erros). As rotas de dados operam sobre o PostgreSQL quando `LUMINA_STORAGE=postgres` (padrão do deploy, validado em produção) e em memória com dados sintéticos em desenvolvimento e testes. As senhas são armazenadas com hash bcrypt e todas as queries usam SQL parametrizado.
 
 ## Autenticação, perfis e espaços
 
@@ -28,6 +28,7 @@ Este documento descreve as rotas encontradas no código de `main`. As rotas de d
 | `POST /api/transactions` | Cria lançamento; validações e possíveis duplicidades são tratadas pela API. |
 | `PATCH /api/transactions/:id` | Atualiza lançamento. |
 | `PATCH /api/transactions/:id/transfer` | Marca ou desmarca transferência (papel `fechamento`). |
+| `DELETE /api/transactions` | Exclui lançamentos em lote (`{ ids: [...] }`, papel `tesoureira`); desvincula comprovantes e registra na auditoria. |
 | `GET /api/receipts?q=&linked=` | Consulta comprovantes e vínculos. |
 | `POST /api/receipts` | Recebe metadados e conteúdo base64 de comprovante. |
 | `PATCH /api/receipts/:id/link` | Altera o vínculo de um comprovante. |
