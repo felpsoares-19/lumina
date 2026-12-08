@@ -1,11 +1,15 @@
-export const MONTHS = [
-  { id: '2026-07', label: 'Julho 2026', short: 'Jul' },
-  { id: '2026-08', label: 'Agosto 2026', short: 'Ago' },
-  { id: '2026-09', label: 'Setembro 2026', short: 'Set' },
-  { id: '2026-10', label: 'Outubro 2026', short: 'Out' },
-  { id: '2026-11', label: 'Novembro 2026', short: 'Nov' },
-  { id: '2026-12', label: 'Dezembro 2026', short: 'Dez' },
+export const MONTH_NAMES = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
+const MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+// Janela de trabalho do app: julho de 2026 a dezembro de 2027.
+export const MONTHS = Array.from({ length: 18 }, (_, i) => {
+  const d = new Date(Date.UTC(2026, 6 + i, 1));
+  const id = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return { id, label: `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`, short: MONTH_SHORT[d.getUTCMonth()] };
+});
 
 export const CATEGORIES_BY_TYPE = {
   receita: ['Dízimo', 'Oferta', 'Doação Especial'],
@@ -38,7 +42,10 @@ export function getInitials(name) {
 
 export function getMonthLabel(monthId) {
   const found = MONTHS.find((m) => m.id === monthId);
-  return found ? found.label : monthId;
+  if (found) return found.label;
+  const [y, m] = String(monthId || '').split('-').map(Number);
+  if (!y || !m || m < 1 || m > 12) return String(monthId);
+  return `${MONTH_NAMES[m - 1]} ${y}`;
 }
 
 export function getPrevMonthId(monthId) {

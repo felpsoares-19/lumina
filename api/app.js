@@ -26,6 +26,9 @@ import {
   computeMonthSummary,
   computeCategories,
   computeSixMonthsFlow,
+  getMonthWindow,
+  getPreviousMonthWindow,
+  computeWindowSummary,
   computeReport,
   computeReconciliation,
 } from './finance.js';
@@ -94,14 +97,23 @@ export function createApp({ store = defaultStore } = {}) {
       return res.status(400).json({ error: 'Parâmetro month inválido. Use YYYY-MM.' });
     }
 
-    // Sem valores históricos sintéticos: só dados reais da igreja.
-    const summary = computeMonthSummary(store.transactions, month, {});
-    const prevMonth = getPreviousMonthId(month);
-    const previousSummary = prevMonth
-      ? computeMonthSummary(store.transactions, prevMonth, {})
-      : null;
-    const sixMonths = computeSixMonthsFlow(store.transactions, undefined, {});
-    const categories = computeCategories(store.transactions, month, summary);
+    // Janela de 6 meses terminando no mês selecionado (vira o ano sozinha).
+    const window6 = getMonthWindow(month);
+    const prevWindow = getPreviousMonthWindow(month);
+
+    // Cards: totais agregados dos 6 meses. Sem valores sintéticos.
+    const summary = computeWindowSummary(store.transactions, window6);
+    const previousSummary = computeWindowSummary(store.transactions, prevWindow);
+
+    // Gráfico: meses da janela, só dados reais.
+    const sixMonths = computeSixMonthsFlow(store.transactions, window6, {});
+
+    // Distribuição por categoria continua no mês selecionado.
+    const categories = computeCategories(
+      store.transactions,
+      month,
+      computeMonthSummary(store.transactions, month, {})
+    );
 
     const monthTxs = store.transactions
       .filter((t) => t.data.startsWith(month))
@@ -125,7 +137,9 @@ export function createApp({ store = defaultStore } = {}) {
       sixMonths,
       categories,
       recent,
-      pendingTransferCount: monthTxs.filter((t) => !t.transferido).length,
+      pendingTransferCount: store.transactions.filter(
+        (t) => !t.transferido && window6.some((w) => t.data.startsWith(w.id))
+      ).length,
     });
   });
 

@@ -7,6 +7,12 @@ export const MONTHS = [
   { id: '2026-12', label: 'Dezembro 2026', short: 'Dez' },
 ];
 
+const MONTH_NAMES_PT = [
+  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+];
+const MONTH_SHORT_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
 export const HISTORICAL_TOTALS = {
   '2026-07': { receitas: 6890, despesas: 2410 },
   '2026-08': { receitas: 7140, despesas: 2150 },
@@ -246,11 +252,54 @@ export function computeCategories(transactions, monthId, summary) {
   return rows.sort((a, b) => b.valor - a.valor);
 }
 
-export function computeSixMonthsFlow(transactions, months = MONTHS, historicalTotals = HISTORICAL_TOTALS) {
+export function computeSixMonthsFlow(
+  transactions,
+  months = MONTHS.slice(0, 6),
+  historicalTotals = HISTORICAL_TOTALS
+) {
   return months.map((m) => ({
     ...m,
     ...computeMonthSummary(transactions, m.id, historicalTotals),
   }));
+}
+
+// Janela de `size` meses terminando em endMonthId (ex.: 2026-12 → Jul..Dez 2026).
+export function getMonthWindow(endMonthId, size = 6) {
+  const [y, m] = String(endMonthId).split('-').map(Number);
+  const end = new Date(Date.UTC(y, (m || 1) - 1, 1));
+  const out = [];
+  for (let i = size - 1; i >= 0; i--) {
+    const d = new Date(end);
+    d.setUTCMonth(d.getUTCMonth() - i);
+    const id = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    out.push({
+      id,
+      label: `${MONTH_NAMES_PT[d.getUTCMonth()]} ${d.getUTCFullYear()}`,
+      short: MONTH_SHORT_PT[d.getUTCMonth()],
+    });
+  }
+  return out;
+}
+
+// A janela imediatamente anterior (para comparação "vs. período anterior").
+export function getPreviousMonthWindow(endMonthId, size = 6) {
+  const [y, m] = String(endMonthId).split('-').map(Number);
+  const before = new Date(Date.UTC(y, (m || 1) - 1 - size, 1));
+  const id = `${before.getUTCFullYear()}-${String(before.getUTCMonth() + 1).padStart(2, '0')}`;
+  return getMonthWindow(id, size);
+}
+
+// Totais agregados de um conjunto de meses (janela de 6 meses, por exemplo).
+export function computeWindowSummary(transactions, window) {
+  const ids = window.map((w) => w.id);
+  const rows = transactions.filter((t) => ids.some((id) => t.data.startsWith(id)));
+  const receitas = roundCurrency(
+    rows.filter((t) => t.tipo === 'receita').reduce((sum, t) => sum + t.valor, 0)
+  );
+  const despesas = roundCurrency(
+    rows.filter((t) => t.tipo === 'despesa').reduce((sum, t) => sum + t.valor, 0)
+  );
+  return { receitas, despesas, saldo: roundCurrency(receitas - despesas), count: rows.length };
 }
 
 export function computeReport(transactions, start, end) {

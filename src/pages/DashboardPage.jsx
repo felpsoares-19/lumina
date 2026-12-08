@@ -64,15 +64,14 @@ export function DashboardPage({ selectedMonth, onSelectMonth }) {
     };
   }, [selectedMonth, showToast]);
 
+  // Cards: totais dos 6 meses da janela (termina no mês selecionado).
   const summary = data?.summary || { receitas: 0, despesas: 0, saldo: 0 };
   const prevSummary = data?.previousSummary || null;
-  const prevId = getPrevMonthId(selectedMonth);
   const dRec = prevSummary ? calcDelta(summary.receitas, prevSummary.receitas) : null;
   const dDesp = prevSummary ? calcDelta(summary.despesas, prevSummary.despesas) : null;
   const dSaldo = prevSummary ? calcDelta(summary.saldo, prevSummary.saldo) : null;
-  const prevMonthShort = prevId ? getMonthLabel(prevId).split(' ')[0].toLowerCase() : 'mês anterior';
 
-  const chartData = data?.sixMonths || MONTHS.map((m) => ({ ...m, receitas: 0, despesas: 0 }));
+  const chartData = data?.sixMonths || MONTHS.slice(0, 6).map((m) => ({ ...m, receitas: 0, despesas: 0 }));
   const maxVal = Math.max(...chartData.map((d) => Math.max(d.receitas || 0, d.despesas || 0)), 1000);
   const chartCeiling = Math.ceil(maxVal / 2000) * 2000;
   const svgW = 620;
@@ -210,7 +209,7 @@ export function DashboardPage({ selectedMonth, onSelectMonth }) {
                   <span className={`font-medium ${dSaldo.pct >= 0 ? 'text-[#32815D]' : 'text-[#B94C4C]'}`}>
                     {dSaldo.label}
                   </span>{' '}
-                  <span className="text-[#718078]">vs. mês anterior</span>
+                  <span className="text-[#718078]">vs. 6 meses anteriores</span>
                 </>
               ) : (
                 <span className="text-[#718078]">Receitas − Despesas</span>
