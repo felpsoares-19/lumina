@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Calendar } from 'lucide-react';
+import { CheckCircle2, Calendar, Download, Paperclip } from 'lucide-react';
+import { getStoredToken } from '../lib/api';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -26,6 +27,39 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState(null);
   const [closing, setClosing] = useState(false);
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  // Baixa o comprovante anexado (arquivo original do base64) para anexar
+  // no PROMESSA MAIS ou arquivar.
+  const handleDownload = async (tx) => {
+    if (!tx.comprovanteId) return;
+    setDownloadingId(tx.id);
+    try {
+      const res = await fetch(`/api/receipts/${tx.comprovanteId}/download`, {
+        headers: { Authorization: `Bearer ${getStoredToken()}` },
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || 'Não foi possível baixar o comprovante.');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/);
+      const name = match ? decodeURIComponent(match[1]) : `comprovante-${tx.id}`;
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showToast(err.message || 'Erro ao baixar comprovante.', 'error');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const loadReconciliation = useCallback(
     async (overrideExternal) => {
@@ -124,10 +158,9 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
 
   return (
     <div className="space-y-5">
-      {/* Proposal + Month Picker */}
+      {/* Month Picker */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Badge variant="despesa">Proposta de Fechamento</Badge>
           {data?.closed && <Badge variant="success">Mês fechado</Badge>}
         </div>
 
@@ -152,12 +185,6 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
           </select>
         </div>
       </div>
-
-      <Alert
-        type="info"
-        title="Proposta conceitual de funcionalidade futura (não implementada em produção)"
-        description="Este fluxo explora como o Lumina poderá apoiar o fechamento mensal e a conferência manual com o sistema oficial da denominação (PROMESSA MAIS), evitando divergências como lançamentos esquecidos ou diferenças de centavos."
-      />
 
       {!isFechamento && (
         <Alert
@@ -283,14 +310,38 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
                     />
                     <div className="min-w-0">
                       <div className="text-[14px] font-medium text-[#202D29]">{t.descricao}</div>
-                      <div className="text-xs text-[#718078]">
+                      <div className="text-xs text-[#718078] flex items-center gap-1">
                         {formatDateBR(t.data)} • {t.categoria} • {t.formaPagamento}
+                        {t.comprovanteId ? (
+                          <span className="inline-flex items-center gap-0.5 text-[#1E5B50]">
+                            <Paperclip className="w-3 h-3" strokeWidth={1.75} /> com comprovante
+                          </span>
+                        ) : (
+                          <span>• sem comprovante</span>
+                        )}
                       </div>
                     </div>
                   </div>
-                  <span className="text-[14px] font-semibold text-[#1E5B50] tabular-nums shrink-0">
-                    {formatBRL(t.valor)}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {t.comprovanteId && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleDownload(t);
+                        }}
+                        disabled={downloadingId === t.id}
+                        className="lumina-btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5"
+                        title="Baixar comprovante anexado"
+                      >
+                        <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        {downloadingId === t.id ? 'Baixando...' : 'Baixar'}
+                      </button>
+                    )}
+                    <span className="text-[14px] font-semibold text-[#1E5B50] tabular-nums">
+                      {formatBRL(t.valor)}
+                    </span>
+                  </div>
                 </label>
               ))}
             </div>

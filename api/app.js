@@ -704,6 +704,27 @@ export function createApp({ store = defaultStore } = {}) {
   });
 
   // Reconciliation
+  // Download do comprovante (arquivo original decodificado do base64)
+  app.get('/api/receipts/:id/download', async (req, res) => {
+    const receipt = store.receipts.find((r) => r.id === req.params.id);
+    if (!receipt) {
+      return res.status(404).json({ error: 'Comprovante não encontrado.' });
+    }
+    if (!receipt.contentBase64) {
+      return res.status(409).json({ error: 'Este comprovante não possui arquivo anexado.' });
+    }
+    let buffer;
+    try {
+      buffer = Buffer.from(receipt.contentBase64, 'base64');
+    } catch {
+      return res.status(500).json({ error: 'Conteúdo do comprovante corrompido.' });
+    }
+    const isPdf = (receipt.tipoArquivo || '').toUpperCase() === 'PDF' || receipt.nome.toLowerCase().endsWith('.pdf');
+    res.setHeader('Content-Type', isPdf ? 'application/pdf' : 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(receipt.nome)}"`);
+    return res.send(buffer);
+  });
+
   app.get('/api/reconciliation', (req, res) => {
     const month =
       typeof req.query.month === 'string' && req.query.month ? req.query.month : '2026-12';

@@ -32,6 +32,7 @@ Este documento descreve as rotas encontradas no código de `main` (API em Expres
 | `GET /api/receipts?q=&linked=` | Consulta comprovantes e vínculos. |
 | `POST /api/receipts` | Recebe metadados e conteúdo base64 de comprovante. |
 | `PATCH /api/receipts/:id/link` | Altera o vínculo de um comprovante. |
+| `GET /api/receipts/:id/download` | Baixa o arquivo do comprovante (decodificado do base64, com nome original). |
 | `GET /api/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` | Retorna totais, agrupamento por categoria e lançamentos do período. |
 | `GET /api/reconciliation?month=YYYY-MM` | Retorna resumo de conciliação, diferenças, pendências e registros de auditoria. |
 | `POST /api/reconciliation/close` | Registra/conclui o fechamento (papel `fechamento`). |

@@ -27,11 +27,10 @@ const NAV_ITEMS = [
   { id: 'membros', path: '/membros', label: 'Membros', Icon: Users },
   { id: 'comprovantes', path: '/comprovantes', label: 'Comprovantes', Icon: FileCheck },
   { id: 'relatorios', path: '/relatorios', label: 'Relatórios', Icon: FileBarChart },
+  { id: 'conciliacao', path: '/conciliacao', label: 'Conciliação Mensal', Icon: Scale },
 ];
 
-const SECONDARY_ITEMS = [
-  { id: 'conciliacao', path: '/conciliacao', label: 'Conciliação Mensal', Icon: Scale, tag: 'Proposta' },
-];
+const SECONDARY_ITEMS = [];
 
 function getPageMeta(pathname) {
   if (pathname === '/' || pathname === '/dashboard') {
@@ -87,7 +86,7 @@ function getPageMeta(pathname) {
     return {
       id: 'conciliacao',
       title: 'Conciliação Mensal',
-      context: 'Proposta de fechamento e conferência com o PROMESSA MAIS',
+      context: 'Conferência e fechamento mensal com o PROMESSA MAIS',
     };
   }
   if (pathname.startsWith('/design-system')) {
@@ -251,13 +250,7 @@ export function Layout({ children }) {
             renderNavButton(item, item.id === 'lancamentos' && isTxActive)
           )}
 
-          <div className="my-4 border-t border-[#E5EBE7]" />
-          {!collapsed && (
-            <div className="px-3 pb-1.5 text-xs font-medium text-[#718078] uppercase tracking-wider">
-              Planejamento &amp; Base
-            </div>
-          )}
-          {SECONDARY_ITEMS.map((item) => renderNavButton(item))}
+
         </nav>
 
         {/* Active Profile Footer + Logout */}
@@ -343,7 +336,6 @@ export function Layout({ children }) {
                 <h1 className="text-[16px] sm:text-[18px] font-semibold text-[#202D29] truncate">
                   {meta.title}
                 </h1>
-                {meta.id === 'conciliacao' && <Badge variant="despesa">Proposta Futura</Badge>}
               </div>
               <p className="hidden sm:block text-xs text-[#718078] truncate">{meta.context}</p>
             </div>

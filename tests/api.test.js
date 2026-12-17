@@ -461,4 +461,31 @@ describe('API Express e RBAC — Lumina', () => {
       .send({ ids: ['t1'] });
     expect(forbidden.status).toBe(403);
   });
+
+  it('permite baixar o comprovante anexado a um lançamento', async () => {
+    const token = await loginAs('tesoureira');
+    const up = await request(app)
+      .post('/api/receipts')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        nome: 'comprovante-pix.pdf',
+        data: '2026-12-05',
+        tipoArquivo: 'PDF',
+        contentBase64: Buffer.from('PDF falso para teste').toString('base64'),
+      });
+    expect(up.status).toBe(201);
+
+    const dl = await request(app)
+      .get(`/api/receipts/${up.body.receipt.id}/download`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(dl.status).toBe(200);
+    expect(dl.headers['content-type']).toBe('application/pdf');
+    expect(dl.headers['content-disposition']).toContain('comprovante-pix.pdf');
+    expect(dl.body.toString()).toBe('PDF falso para teste');
+
+    const missing = await request(app)
+      .get('/api/receipts/c999/download')
+      .set('Authorization', `Bearer ${token}`);
+    expect(missing.status).toBe(404);
+  });
 });
