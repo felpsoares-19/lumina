@@ -106,8 +106,6 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
   const luminaReceitas = data?.luminaReceitas || 0;
   const diff = Math.round((luminaReceitas - effectiveExternal) * 100) / 100;
   const pendingTransfer = data?.pendingTransfer || [];
-  const missingReceipts = data?.missingReceipts || [];
-  const unlinkedReceiptsCount = data?.unlinkedReceiptsCount || 0;
   const byMethod = data?.byPaymentMethod || {};
   const auditLogs = data?.auditLogs || [];
   const monthReceitaCount = monthTxCount;
@@ -350,22 +348,6 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
 
         {/* Verification Checks & Summary */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="lumina-card p-5 space-y-3">
-            <h3 className="text-[15px] font-semibold text-[#202D29]">Pendências de conferência</h3>
-            <div className="space-y-2.5 text-[13px]">
-              <div className="p-3 rounded-[10px] border border-[#E5EBE7] flex items-center justify-between">
-                <span className="text-[#5C6B63]">Comprovantes pendentes (PIX/Boleto)</span>
-                <Badge variant={missingReceipts.length > 0 ? 'warning' : 'success'}>
-                  {missingReceipts.length} item(ns)
-                </Badge>
-              </div>
-              <div className="p-3 rounded-[10px] border border-[#E5EBE7] flex items-center justify-between">
-                <span className="text-[#5C6B63]">Comprovantes sem vínculo</span>
-                <Badge variant="neutral">{unlinkedReceiptsCount} arquivo(s)</Badge>
-              </div>
-            </div>
-          </div>
-
           <div className="lumina-card p-5 space-y-4">
             <h3 className="text-[15px] font-semibold text-[#202D29]">Resumo antes do fechamento</h3>
             <div className="space-y-2 text-[13px]">
