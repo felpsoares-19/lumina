@@ -230,7 +230,7 @@ export function LoginPage() {
                   className={`lumina-input ${fieldErrors.role ? 'lumina-input-error' : ''}`}
                 >
                   <option value="tesoureira">
-                    Tesoureira — registra lançamentos, membros e comprovantes
+                    Tesouraria — registra lançamentos, membros e comprovantes
                   </option>
                   <option value="fechamento">
                     Fechamento — confere transferências e fecha o mês

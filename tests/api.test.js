@@ -363,6 +363,9 @@ describe('API Express e RBAC — Lumina', () => {
     const accessCode = infoA.body.church.accessCode;
     expect(accessCode).toBeTruthy();
 
+    // O espaço expõe quem é a tesouraria cadastrada (assinatura de relatórios)
+    expect(infoA.body.treasurers).toEqual([{ nome: 'Maria Clara' }]);
+
     // Criar um segundo espaço retorna 409
     const again = await request(app)
       .post('/api/church')

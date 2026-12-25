@@ -188,7 +188,7 @@ export function ReconciliationPage({ selectedMonth, onSelectMonth }) {
         <Alert
           type="warning"
           title="Fechamento exclusivo do perfil Fechamento"
-          description="Você está conectada como Tesoureira. Apenas o perfil Fechamento pode marcar lançamentos como transferidos para o PROMESSA MAIS e concluir o fechamento mensal."
+          description="Você está conectado(a) à Tesouraria. Apenas o perfil Fechamento pode marcar lançamentos como transferidos para o PROMESSA MAIS e concluir o fechamento mensal."
         />
       )}
 

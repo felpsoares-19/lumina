@@ -250,6 +250,40 @@ async function withAppPool(callback) {
   }
 }
 
+// Lista os vínculos de uma igreja (para resolver os responsáveis pelo espaço).
+export async function findUserById(store, userId) {
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      const res = await pool.query(
+        'SELECT id, nome, email, default_role FROM lumina_users WHERE id = $1',
+        [userId]
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      return {
+        id: row.id,
+        nome: row.nome,
+        email: row.email,
+        defaultRole: row.default_role || 'tesoureira',
+      };
+    });
+  }
+  return store.users.find((u) => u.id === userId) || null;
+}
+
+export async function listChurchMemberships(store, churchId) {
+  if (getStorageMode() === 'postgres') {
+    return withAppPool(async (pool) => {
+      const res = await pool.query(
+        'SELECT user_id, role FROM lumina_memberships WHERE church_id = $1 ORDER BY created_at ASC',
+        [churchId]
+      );
+      return res.rows.map((r) => ({ userId: r.user_id, role: r.role }));
+    });
+  }
+  return store.memberships.filter((m) => m.churchId === churchId);
+}
+
 export function generateUserId(store) {
   if (getStorageMode() === 'postgres') {
     return crypto.randomUUID();

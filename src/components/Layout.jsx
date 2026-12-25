@@ -129,7 +129,7 @@ export function Layout({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const meta = getPageMeta(location.pathname);
-  const roleLabel = user?.role === 'fechamento' ? 'Fechamento' : 'Tesoureira';
+  const roleLabel = user?.role === 'fechamento' ? 'Fechamento' : 'Tesouraria';
   const roleBadgeVariant = user?.role === 'fechamento' ? 'despesa' : 'receita';
 
   const handleNav = (path) => {
@@ -269,7 +269,7 @@ export function Layout({ children }) {
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-medium text-[#202D29] truncate">
-                  {user?.nome || 'Usuária'}
+                  {user?.nome || 'Usuário(a)'}
                 </div>
                 <div className="text-xs text-[#718078] truncate">
                   {roleLabel} • {user?.churchNome || 'Igreja'}

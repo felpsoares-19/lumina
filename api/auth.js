@@ -11,6 +11,8 @@ import {
   getChurchById,
   insertMembership,
   findMembershipsByUser,
+  listChurchMemberships,
+  findUserById,
 } from './store.js';
 
 const ROLES = ['tesoureira', 'fechamento'];
@@ -256,7 +258,17 @@ export async function handleChurchInfo(req, res, store) {
   if (!church) {
     return res.status(404).json({ error: 'Espaço de igreja não encontrado.' });
   }
-  return res.json({ church, role: req.user.role });
+  // Resolve quem é a tesouraria cadastrada nesse espaço (para relatórios).
+  const memberships = await listChurchMemberships(store, church.id);
+  const treasurerIds = memberships
+    .filter((m) => m.role === 'tesoureira')
+    .map((m) => m.userId);
+  const treasurers = [];
+  for (const userId of treasurerIds) {
+    const treasurer = await findUserById(store, userId);
+    if (treasurer) treasurers.push({ nome: treasurer.nome });
+  }
+  return res.json({ church, role: req.user.role, treasurers });
 }
 
 export function handleMe(req, res) {

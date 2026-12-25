@@ -8,6 +8,20 @@ import { LuminaLogo } from '../components/ui/LuminaLogo';
 
 export function ReportsPage() {
   const { user } = useAuth();
+  const [treasurers, setTreasurers] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getChurch()
+      .then((info) => {
+        if (active) setTreasurers(info.treasurers || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const { showToast } = useToast();
   const [start, setStart] = useState('2026-12-01');
   const [end, setEnd] = useState('2026-12-31');
@@ -308,7 +322,9 @@ export function ReportsPage() {
         {/* Signature Footer for Print */}
         <div className="pt-6 border-t border-[#E5EBE7] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-[#5C6B63]">
           <div className="pt-6 border-t border-[#D2DDD7] text-center">
-            {user?.nome || 'Tesoureira'} • Tesoureira Responsável
+            {treasurers.length > 0
+              ? `${treasurers.map((t) => t.nome).join(' e ')} • Tesouraria`
+              : `${user?.nome || 'Responsável'} • Tesouraria`}
           </div>
           <div className="pt-6 border-t border-[#D2DDD7] text-center">
             Conferência / Conselho Fiscal
