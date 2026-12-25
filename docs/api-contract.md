@@ -1,51 +1,104 @@
-# Resumo da API — Lumina
+# Referência da API
 
-Este documento descreve as rotas encontradas no código de `main` (API em Express 5, que encaminha erros assíncronos ao handler de erros). As rotas de dados operam sobre o PostgreSQL quando `LUMINA_STORAGE=postgres` (padrão do deploy, validado em produção) e em memória com dados sintéticos em desenvolvimento e testes. As senhas são armazenadas com hash bcrypt e todas as queries usam SQL parametrizado.
+Esta página resume as rotas HTTP implementadas em `api/app.js`. Os exemplos e permissões devem ser mantidos alinhados com a implementação e os testes automatizados.
 
-## Autenticação, perfis e espaços
+## Convenções
 
-- `tesoureira`: dentro do espaço da igreja, pode gerenciar membros e lançamentos e enviar/vincular comprovantes.
-- `fechamento`: dentro do espaço da igreja, pode marcar lançamentos transferidos e registrar/concluir a conciliação mensal.
-- Rotas `/api/*` exigem `Authorization: Bearer <token>` (JWT de 8h), exceto health, login e cadastro.
-- O cadastro (`POST /api/auth/register`) é público e a pessoa escolhe o perfil. As rotas de dados só funcionam depois de o usuário entrar em um espaço de igreja; sem vínculo, retornam `409 NO_CHURCH`. O vínculo acontece criando um espaço (gera o código de acesso) ou entrando com o código de quem criou.
+- Base local: `http://localhost:3001`.
+- Payloads e respostas usam JSON, salvo o download de comprovantes.
+- Rotas protegidas exigem `Authorization: Bearer <token>`.
+- Os tokens JWT expiram após oito horas.
+- Rotas de dados exigem que o usuário esteja vinculado a um espaço de igreja.
+- Datas usam o formato ISO `YYYY-MM-DD`; meses usam `YYYY-MM`.
 
-## Rotas
+## Autenticação e espaços de igreja
 
-| Método e rota | Ação |
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/api/health` | Público | Verifica a API e informa o modo de armazenamento. |
+| POST | `/api/auth/register` | Público | Cria uma conta e retorna token e usuário. |
+| POST | `/api/auth/login` | Público | Autentica por e-mail e senha. |
+| GET | `/api/auth/me` | Autenticado | Retorna os dados do usuário da sessão. |
+| GET | `/api/church` | Autenticado e vinculado | Retorna informações do espaço atual. |
+| POST | `/api/church` | Autenticado | Cria um espaço e gera seu código de acesso. |
+| POST | `/api/church/join` | Autenticado | Ingressa em um espaço usando o código de acesso. |
+
+O cadastro recebe nome, e-mail, senha (mínimo de oito caracteres) e perfil. O código de acesso é gerado na criação do espaço e permite que outras contas se vinculem a ele.
+
+Sem vínculo com um espaço, as rotas de dados retornam `409 NO_CHURCH`.
+
+## Dashboard e membros
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/api/dashboard?month=YYYY-MM` | Vinculado | Retorna indicadores, categorias, fluxo de seis meses e lançamentos recentes. |
+| GET | `/api/members?q=&status=` | Vinculado | Lista membros com busca e filtro de situação. |
+| POST | `/api/members` | `tesoureira` | Cadastra um membro. |
+| PATCH | `/api/members/:id` | `tesoureira` | Atualiza os dados de um membro. |
+
+## Lançamentos
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/api/transactions` | Vinculado | Lista lançamentos com filtros e totais. |
+| POST | `/api/transactions` | `tesoureira` | Cria um lançamento. |
+| PATCH | `/api/transactions/:id` | `tesoureira` | Atualiza um lançamento. |
+| DELETE | `/api/transactions` | `tesoureira` | Exclui lançamentos em lote. |
+| PATCH | `/api/transactions/:id/transfer` | `fechamento` | Atualiza o status de transferência. |
+
+Filtros disponíveis na consulta incluem mês, intervalo de datas, texto de busca, tipo, forma de pagamento e status de transferência. A exclusão em lote recebe um array de identificadores no corpo JSON:
+
+```json
+{
+  "ids": ["t101", "t102"]
+}
+```
+
+A criação e a edição validam os campos financeiros e podem retornar `409 POSSIBLE_DUPLICATE` quando é detectada uma possível duplicidade. O cliente pode reenviar a operação com `confirmDuplicate: true` após revisar o aviso.
+
+## Comprovantes
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/api/receipts?q=&linked=` | Vinculado | Lista comprovantes e permite filtrar por vínculo. |
+| POST | `/api/receipts` | `tesoureira` | Cadastra comprovante com conteúdo Base64. |
+| PATCH | `/api/receipts/:id/link` | `tesoureira` | Altera o vínculo com um lançamento. |
+| GET | `/api/receipts/:id/download` | Vinculado | Retorna o arquivo associado ao comprovante. |
+
+O envio recebe metadados do arquivo e o conteúdo codificado em Base64. O armazenamento atual mantém esse conteúdo no estado financeiro da igreja; não há serviço de arquivos dedicado.
+
+## Relatórios e conciliação
+
+| Método | Rota | Permissão | Descrição |
+|---|---|---|---|
+| GET | `/api/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` | Vinculado | Retorna totais, agrupamento por categoria e lançamentos do período. |
+| GET | `/api/reconciliation?month=YYYY-MM` | Vinculado | Retorna valores, diferenças, pendências e eventos relacionados ao fechamento. |
+| POST | `/api/reconciliation/close` | `fechamento` | Registra o fechamento mensal. |
+
+A exportação CSV é feita no frontend. A API não possui endpoint CSV nem geração de PDF; a impressão é acionada pelo navegador.
+
+## Códigos de resposta relevantes
+
+| Código | Significado |
 |---|---|
-| `GET /api/health` | Verifica a API e informa o modo de armazenamento. |
-| `POST /api/auth/login` | Autentica usuário e retorna token e perfil. |
-| `POST /api/auth/register` | Cria conta (nome, e-mail, senha de no mínimo 8 caracteres, perfil) e retorna token. |
-| `GET /api/auth/me` | Retorna os dados do usuário autenticado, incluindo espaço e perfil. |
-| `POST /api/church` | Cria o espaço de igreja do usuário e gera o código de acesso de 8 caracteres (uma vez por usuário; `409 ALREADY_IN_CHURCH` se já pertence a um espaço). |
-| `POST /api/church/join` | Vincula o usuário a um espaço existente pelo código de acesso (`404` se o código não existir). |
-| `GET /api/church` | Retorna o espaço do usuário (nome e código de acesso). |
-| `GET /api/dashboard?month=YYYY-MM` | Retorna resumo e dados do dashboard do mês. |
-| `GET /api/members?q=&status=` | Consulta membros, com busca e filtro de situação. |
-| `POST /api/members` | Cria membro (papel `tesoureira`). |
-| `PATCH /api/members/:id` | Atualiza membro (papel `tesoureira`). |
-| `GET /api/transactions?...` | Consulta lançamentos com filtros de período, busca, tipo, forma de pagamento e transferência. |
-| `POST /api/transactions` | Cria lançamento; validações e possíveis duplicidades são tratadas pela API. |
-| `PATCH /api/transactions/:id` | Atualiza lançamento. |
-| `PATCH /api/transactions/:id/transfer` | Marca ou desmarca transferência (papel `fechamento`). |
-| `DELETE /api/transactions` | Exclui lançamentos em lote (`{ ids: [...] }`, papel `tesoureira`); desvincula comprovantes e registra na auditoria. |
-| `GET /api/receipts?q=&linked=` | Consulta comprovantes e vínculos. |
-| `POST /api/receipts` | Recebe metadados e conteúdo base64 de comprovante. |
-| `PATCH /api/receipts/:id/link` | Altera o vínculo de um comprovante. |
-| `GET /api/receipts/:id/download` | Baixa o arquivo do comprovante (decodificado do base64, com nome original). |
-| `GET /api/reports?start=YYYY-MM-DD&end=YYYY-MM-DD` | Retorna totais, agrupamento por categoria e lançamentos do período. |
-| `GET /api/reconciliation?month=YYYY-MM` | Retorna resumo de conciliação, diferenças, pendências e registros de auditoria. |
-| `POST /api/reconciliation/close` | Registra/conclui o fechamento (papel `fechamento`). |
+| `400` | Parâmetros ou dados de entrada inválidos. |
+| `401` | Token ausente, inválido ou expirado. |
+| `403` | Perfil sem permissão para a operação. |
+| `404` | Recurso ou código de acesso não encontrado. |
+| `409 NO_CHURCH` | Conta sem vínculo com um espaço de igreja. |
+| `409 ALREADY_IN_CHURCH` | Conta já vinculada a um espaço. |
+| `409 POSSIBLE_DUPLICATE` | Possível lançamento duplicado; requer revisão. |
+| `409 RECONCILIATION_DIVERGENCE` | Fechamento bloqueado por divergência ou pendência. |
+| `503` | Configuração de segredo JWT ausente em produção. |
 
-## Erros conhecidos
+## Implementação de referência
 
-- `409 NO_CHURCH` — usuário autenticado sem espaço de igreja nas rotas de dados.
-- `409 ALREADY_IN_CHURCH` — tentativa de criar/entrar em espaço quando já pertence a um.
-- `503` — `JWT_SECRET` ausente no ambiente (a API se recusa a rodar sem segredo).
-- `409 POSSIBLE_DUPLICATE`, `RECONCILIATION_DIVERGENCE` — validações de negócio descritas em `api/app.js`.
+A implementação é a fonte definitiva para parâmetros, validações e formatos de resposta:
 
-## Relatório e armazenamento
+- Rotas e middlewares: `api/app.js`.
+- Autenticação e autorização: `api/auth.js`.
+- Regras financeiras: `api/finance.js`.
+- Persistência: `api/store.js`.
+- Testes: `tests/`.
 
-Não há rota de exportação CSV nem geração de PDF na API. A interface monta o CSV no navegador e abre a impressão do navegador; salvar como PDF depende dessa função do navegador.
-
-Cada operação de escrita nas rotas financeiras grava o snapshot do estado da igreja no PostgreSQL. Para os detalhes de parâmetros, validações e formatos de resposta, consulte a implementação em `api/app.js` e os testes em `tests/`; este resumo não substitui um contrato OpenAPI versionado.
+Este documento é uma referência resumida mantida manualmente; ainda não há especificação OpenAPI versionada.
