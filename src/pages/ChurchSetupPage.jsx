@@ -125,7 +125,7 @@ export function ChurchSetupPage() {
                     type="text"
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
-                    placeholder="Ex.: Igreja Evangélica Esperança"
+                    placeholder="Ex.: Igreja da minha cidade"
                     className="lumina-input pl-10"
                   />
                 </div>

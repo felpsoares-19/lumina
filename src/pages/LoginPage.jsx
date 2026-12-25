@@ -151,7 +151,7 @@ export function LoginPage() {
                     autoComplete="name"
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
-                    placeholder="Ex.: Maria Clara"
+                    placeholder="Ex.: Nome completo"
                     className={`lumina-input pl-10 ${fieldErrors.nome ? 'lumina-input-error' : ''}`}
                   />
                 </div>

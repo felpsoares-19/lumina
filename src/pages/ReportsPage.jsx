@@ -308,7 +308,7 @@ export function ReportsPage() {
         {/* Signature Footer for Print */}
         <div className="pt-6 border-t border-[#E5EBE7] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-[#5C6B63]">
           <div className="pt-6 border-t border-[#D2DDD7] text-center">
-            Maria Clara • Tesoureira Responsável
+            {user?.nome || 'Tesoureira'} • Tesoureira Responsável
           </div>
           <div className="pt-6 border-t border-[#D2DDD7] text-center">
             Conferência / Conselho Fiscal
