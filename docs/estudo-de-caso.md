@@ -1,59 +1,65 @@
-# Estudo de caso: avaliação inicial da interface anterior
+# Avaliação exploratória da interface anterior
 
-> **Escopo histórico:** este documento registra a avaliação exploratória da interface que antecedeu a reconstrução agora presente em `main`. As notas e o fluxo abaixo descrevem aquela avaliação, não uma verificação da interface/código atual. Para o estado atual, consulte a [visão geral](visao-geral.md).
+## Objetivo
 
-## O que quero avaliar
+Este documento registra uma avaliação exploratória da interface que antecedeu a reconstrução atualmente mantida na branch `main). O registro preserva o contexto que motivou o projeto e os pontos que devem ser reavaliados na interface atual.
 
-Quero entender se o Lumina ajuda a registrar receitas e despesas de forma organizada e se pode reduzir erros e divergências no fechamento mensal e na transferência manual para o sistema oficial da denominação.
+As observações abaixo não descrevem necessariamente o comportamento da versão atual.
 
-Usei ferramentas de IA como apoio de consultoria para organizar a avaliação e esta documentação. As conclusões são preliminares e quero validá-las novamente com a reconstrução atual.
+## Contexto de uso
 
-## Contexto
+A aplicação foi pensada para apoiar a tesouraria de uma igreja. O fluxo envolve o registro de dízimos, ofertas, doações e despesas, a organização dos comprovantes e a conferência dos totais no fechamento mensal.
 
-A usuária principal é a tesoureira da igreja e não é especialista em tecnologia. Ela registra entradas por PIX e em dinheiro — incluindo dízimos e ofertório — além das despesas. No fim do mês, outra pessoa confere os dados e os transfere manualmente para o PROMESSA MAIS.
+Antes do Lumina, os registros eram mantidos em uma lista de WhatsApp sem padronização de datas e categorias. Foi relatada uma diferença de R$ 1.532,00 entre os registros locais e o PROMESSA MAIS, associada a divergências de identificação, digitação e transferência de lançamentos.
 
-Antes do Lumina, os registros ficavam em uma lista de WhatsApp sem datas nem organização. Foi relatada uma diferença de R$ 1.532,00 entre os dois sistemas em novembro, associada a apelidos, erros de digitação e lançamentos que não chegaram ao sistema oficial.
+O sistema não substitui o PROMESSA MAIS. A transferência continua sendo manual.
 
-## Como fiz a avaliação e quais são os limites
+## Escopo da avaliação
 
-Percorri as telas Início, Lançamento, Membros, Consulta, Comprovantes e Relatório em modo de leitura antes de fazer um único teste. Como não havia membros cadastrados, criei um membro `TESTE IA` e salvei um lançamento de R$ 10,00, categoria Dízimo, forma PIX, usando a data padrão que apareceu (05/12/2026). Não editei nem excluí registros existentes, não alterei configurações e não anexei comprovantes.
+A avaliação percorreu as telas Início, Lançamento, Membros, Consulta, Comprovantes e Relatório da interface anterior. Foi realizado um único lançamento de teste, no valor de R$ 10,00, associado a um membro fictício.
 
-A avaliação foi exploratória e limitada ao que aquela interface mostrou. Ela não validou código, banco, permissões administrativas, segurança da infraestrutura, acessibilidade formal, desempenho ou uso por várias pessoas. As notas não provam que recursos não observados não existiam em outras partes do sistema.
+Não foram alterados registros existentes, configurações ou comprovantes. A avaliação não incluiu inspeção de backend, banco de dados, controle de acesso, segurança de infraestrutura, acessibilidade formal ou desempenho.
 
-## Notas da avaliação histórica
+## Resultados observados
 
-| Dimensão | Nota | O que observei naquela interface |
+| Dimensão | Nota | Observação |
 |---|---:|---|
-| Confiabilidade dos dados | 2/5 | Membro e categoria eram selecionáveis, mas não vi estados de recebimento ou transferência. |
-| Integridade/validação | 2/5 | Membro e categoria aparentavam ser obrigatórios; não observei avisos de valores atípicos, datas inesperadas ou possíveis duplicidades. |
-| Facilidade para a tesoureira | 3/5 | O formulário era direto e PIX aparecia pré-selecionado; para ofertório coletivo, o campo obrigatório de membro podia atrapalhar. |
-| Transferência/conciliação | 1/5 | Vi totais internos, mas não comparação com total externo, mapeamento ao sistema oficial ou exportação tabular confirmada. |
-| Relatórios | 3/5 | O relatório mostrava período, totais e lançamentos. Havia botão de PDF, mas não confirmei a geração do arquivo. |
-| Segurança/auditoria | 1/5 | Não encontrei perfis, histórico de alterações ou opções de backup nas telas avaliadas. Isso não foi auditoria do backend. |
+| Confiabilidade dos dados | 2/5 | Havia seleção de membro e categoria, mas não foi observado estado de transferência. |
+| Integridade e validação | 2/5 | Não foram observados avisos para valores atípicos, datas inesperadas ou possíveis duplicidades. |
+| Facilidade de uso | 3/5 | O formulário era direto, mas o membro obrigatório dificultava o registro de entradas coletivas. |
+| Conciliação | 1/5 | Não foi identificada comparação com total externo nem mapeamento para o sistema oficial. |
+| Relatórios | 3/5 | O relatório apresentava período, totais e lançamentos; a geração de PDF não foi confirmada. |
+| Segurança e auditoria | 1/5 | As telas avaliadas não apresentaram controles de perfil ou histórico de alterações. O backend não foi auditado. |
 
-## Teste histórico de lançamento de dízimo por PIX
+As notas representam apenas a experiência observada naquela interface. Não constituem auditoria técnica nem avaliação da versão atual.
 
-Com o membro de teste já cadastrado, o fluxo foi:
+## Fluxo de teste registrado
 
-1. Abrir Lançamento.
-2. Abrir a seleção e escolher `TESTE IA`.
-3. Escolher a categoria Dízimo.
-4. Digitar `10,00`.
-5. Manter a data que já estava preenchida e PIX selecionado.
-6. Salvar o lançamento.
+O teste consistiu em selecionar um membro fictício, escolher a categoria Dízimo, informar R$ 10,00 e salvar o lançamento com a data e a forma de pagamento já preenchidas na tela.
 
-Foram cinco ações principais de clique (abrir a tela, selecionar membro, escolher categoria e salvar, sendo a seleção do membro composta por abrir e selecionar), além de digitar o valor. PIX e data já estavam preenchidos. O preenchimento levou cerca de 30 a 60 segundos, sem contar o cadastro do membro.
+O fluxo de lançamento levou aproximadamente 30 a 60 segundos, sem contar o cadastro do membro.
 
-Para lançar ofertório em dinheiro, seria preciso escolher Oferta e Dinheiro. Como o campo de membro era obrigatório, o fluxo podia levar a atribuir um valor coletivo a uma pessoa ou criar um cadastro artificial. Essa observação vale para a interface avaliada, não deve ser tomada como descrição da reconstrução atual.
+Na interface avaliada, o campo de membro obrigatório também se aplicava ao ofertório coletivo. Isso poderia induzir a associação de uma receita coletiva a uma pessoa ou exigir um cadastro artificial.
 
-## O que funcionou bem naquela avaliação
+## Pontos positivos
 
-- No lançamento, o membro era escolhido de um cadastro, em vez de ser digitado livremente.
-- Receita e despesa tinham tipos distintos.
-- Forma de pagamento e categoria apareciam separadas.
-- A consulta mensal oferecia busca, filtros e totais.
-- O relatório apresentava período, resumo financeiro e itens com membro/categoria.
+- Seleção de membros a partir de cadastro.
+- Separação entre receitas e despesas.
+- Campos distintos para categoria e forma de pagamento.
+- Consulta com busca, filtros e totais.
+- Relatório com período e resumo financeiro.
 
-## Próximas verificações
+## Verificações para a versão atual
 
-Na reconstrução atual, quero repetir testes em ambiente seguro com dados fictícios: PIX individual, dinheiro, ofertório coletivo, despesa, valor fora do padrão e possível duplicidade. Também quero validar vínculo de comprovantes, exportação, conciliação, permissões e usabilidade. A persistência em banco precisa funcionar antes de qualquer uso com dados reais.
+A reconstrução atual deve ser avaliada com dados fictícios nos seguintes cenários:
+
+- Lançamento individual via PIX.
+- Oferta coletiva em dinheiro.
+- Registro de despesa.
+- Valor fora do padrão e possível duplicidade.
+- Associação e download de comprovantes.
+- Exportação e impressão de relatórios.
+- Conciliação mensal e controle de permissões.
+- Uso em dispositivos móveis por pessoas que executam o fluxo de tesouraria.
+
+Os resultados dessa nova avaliação devem ser registrados separadamente, com versão, ambiente, roteiro e evidências utilizados.
