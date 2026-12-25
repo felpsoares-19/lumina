@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { APP_OWNER, APP_OWNER_YEAR, SUPPORT_WHATSAPP } from '../../lib/config';
 
@@ -16,6 +17,12 @@ export function Footer() {
         <p className="text-xs text-[#718078]">
           © {APP_OWNER_YEAR} {APP_OWNER} • Lumina — Gestão Financeira Eclesiástica
         </p>
+        <Link
+          to="/privacidade"
+          className="text-xs font-medium text-[#1E5B50] hover:underline lumina-focus rounded"
+        >
+          Privacidade e Termos
+        </Link>
         {waLink && (
           <a
             href={waLink}

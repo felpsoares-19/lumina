@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { Layout } from './components/Layout';
@@ -7,6 +7,7 @@ import { LuminaLogo } from './components/ui/LuminaLogo';
 import { Footer } from './components/ui/Footer';
 import { LoginPage } from './pages/LoginPage';
 import { ChurchSetupPage } from './pages/ChurchSetupPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { TransactionFormPage } from './pages/TransactionFormPage';
@@ -19,6 +20,12 @@ import { DesignSystemPage } from './pages/DesignSystemPage';
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState('2026-12');
+  const location = useLocation();
+
+  // Página pública de privacidade/termos (acessível sem login)
+  if (location.pathname === '/privacidade') {
+    return <PrivacyPage />;
+  }
 
   if (loading) {
     return (
