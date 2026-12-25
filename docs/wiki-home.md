@@ -1,36 +1,24 @@
-# Wiki do Lumina
+# Documentação do Lumina
 
-O Lumina é um projeto pessoal meu para organizar a gestão financeira da igreja. Esta página serve como ponto de entrada para a documentação mantida no próprio repositório.
+Esta página reúne os principais documentos do projeto e indica por onde começar de acordo com a tarefa.
 
-> **Estado atual:** contas, igrejas e dados financeiros (membros, lançamentos, comprovantes, conciliações e auditoria) são persistidos em PostgreSQL. O acesso aos dados é por espaço de igreja com código de convite. Para funcionar em produção, a Vercel precisa das variáveis `JWT_SECRET`, `LUMINA_STORAGE=postgres` e `DATABASE_URL` configuradas; sem elas a API retorna 503 de propósito.
+## Visão do produto
 
-## Veja o sistema funcionando
+- [Visão geral](visao-geral.md): objetivo, usuários, funcionalidades, arquitetura e limitações.
+- [Avaliação da interface anterior](estudo-de-caso.md): registro histórico da avaliação exploratória e dos pontos a revalidar.
 
-A aplicação está publicada em: **[lumina-financeiro.vercel.app](https://lumina-financeiro.vercel.app)**
+## Desenvolvimento
 
-Para conhecer o projeto, sem baixar nada:
+- [Guia de desenvolvimento](desenvolvimento.md): requisitos, instalação, configuração, execução, testes e estrutura do repositório.
+- [Referência da API](api-contract.md): rotas, permissões, autenticação e respostas relevantes.
+- [Roadmap](roadmap.md): estado das entregas e próximos passos.
 
-- [Visão geral — o que é, para quem e por quê](visao-geral.md)
-- [Estudo de caso da interface anterior](estudo-de-caso.md) — o problema que motivou o Lumina
-- [Roadmap](roadmap.md) — o que já está pronto e o que vem a seguir
+## Aplicação publicada
 
-## Para desenvolvedores
+[ lumina-financeiro.vercel.app ](https://lumina-financeiro.vercel.app)
 
-Se quiser executar ou avaliar o código:
+## Organização técnica
 
-- [README e execução local](../README.md)
-- [Resumo das rotas da API](api-contract.md)
-- Testes: `npm test` (15 testes de API e regras financeiras)
+O frontend está em `src/`; a API Express está em `api/`; os testes ficam em `tests/`. A configuração de desenvolvimento está em `vite.config.js`, e as regras de publicação na Vercel estão em `vercel.json`.
 
-## Como entrar no sistema
-
-1. Cada pessoa cria a própria conta (nome, e-mail, senha) e escolhe o que vai fazer: **tesoureira** (registra lançamentos) ou **fechamento** (confere e conclui o mês).
-2. No primeiro acesso, quem cria o espaço da igreja recebe um **código de acesso de 8 caracteres**.
-3. As demais pessoas entram com esse código e passam a ver os mesmos dados, cada uma com as permissões do seu perfil. Sem o código, ninguém acessa dados de nenhuma igreja.
-
-## Visão rápida do código
-
-- Interface: React e Vite, em `src/`.
-- API: Node.js e Express, em `api/`.
-- Testes: Vitest e Supertest, em `tests/` (15 testes, incluindo o fluxo de espaço de igreja).
-- Deploy: Vercel via GitHub (`vercel.json`); variáveis de ambiente precisam estar configuradas no painel.
+Para iniciar localmente, consulte o [guia de desenvolvimento](desenvolvimento.md).
