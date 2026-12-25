@@ -15,7 +15,7 @@ Esta página reúne os principais documentos do projeto e indica por onde começ
 
 ## Aplicação publicada
 
-[ lumina-financeiro.vercel.app ](https://lumina-financeiro.vercel.app)
+[lumina-financeiro.vercel.app](https://lumina-financeiro.vercel.app)
 
 ## Organização técnica
 
