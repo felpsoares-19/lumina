@@ -1,47 +1,52 @@
-# Roadmap do Lumina
+# Roadmap
 
-Este roadmap é meu plano para evoluir o projeto. Os itens abaixo distinguem o que já aparece no código do que ainda precisa ser implementado, testado ou confirmado em produção. **Baixo** significa alteração pequena; **médio**, um fluxo com mais de uma parte; **alto**, uma mudança transversal ou dependente de infraestrutura.
+O roadmap registra as entregas implementadas e o trabalho necessário antes de ampliar o uso do Lumina. Um item só deve ser marcado como concluído quando houver implementação e evidência de validação compatível com o ambiente indicado.
 
-## P0 — tornar seguro validar com dados reais
+## P0 — segurança operacional e confiabilidade
 
-| Item | Resultado que quero | Situação no código | Esforço estimado |
-|---|---|---|---|
-| ~~Persistência de negócio~~ | Salvar membros, lançamentos, comprovantes, fechamentos e auditoria em PostgreSQL. | **Feito:** estado financeiro por igreja gravado como snapshot JSONB em `lumina_state` após cada operação; contas, igrejas e vínculos em tabelas próprias. Falta validar no deploy. | Concluído (validação pendente) |
-| ~~Convite e isolamento por igreja~~ | Impedir que alguém acesse dados de uma igreja sem convite. | **Feito:** espaços de igreja com código de acesso de 8 caracteres; rotas de dados retornam 409 sem vínculo. | Concluído |
-| Credenciais e sessões | Rate limit no login, administração de contas (desativar acesso, redefinir senha), revisão de rate limit e sessões. | Cadastro público escolhe o perfil, mas o acesso a dados exige o código do espaço. Ainda não há rate limit nem gestão de contas. | Médio |
-| ~~Implantação e configuração~~ | Deploy da Vercel com segredos e banco conectados. | **Feito em código:** deploy via GitHub; sem `JWT_SECRET` a API retorna 503. Falta confirmar as variáveis no painel e testar o fluxo no ar. | Baixo (validação) |
-| Dependências vulneráveis | Revisar avisos do npm, identificar versões corrigidas e atualizar/testar em mudanças controladas. | `npm audit` reportou 8 avisos no lockfile, incluindo 2 dependências de produção; não apliquei correções automáticas. | Médio |
-| Testes de integração persistente | Testar criação, edição, conciliação e recuperação de dados após reinício usando banco de teste. | A suíte atual (15 testes) cobre auth, RBAC, espaço de igreja e fluxo de conciliação em memória; falta cobrir o caminho PostgreSQL com banco de teste. | Médio |
+| Item | Estado | Próxima ação |
+|---|---|---|
+| Persistência PostgreSQL | Implementado; validação automatizada pendente. | Adicionar testes de integração com banco isolado e validar recuperação após reinício. |
+| Isolamento por espaço de igreja | Implementado no backend. | Manter testes para acesso sem vínculo e separação entre espaços. |
+| Autenticação e autorização por perfil | Implementado parcialmente. | Adicionar rate limit no login e fluxo administrativo para contas e credenciais. |
+| Deployment na Vercel | Configuração presente no repositório. | Verificar variáveis e executar roteiro de validação no ambiente publicado. |
+| Dependências | Há avisos de vulnerabilidade registrados em auditoria anterior. | Executar auditoria atualizada, avaliar correções e rodar a suíte após atualizações. |
+| Testes de persistência | Testes atuais usam armazenamento em memória. | Cobrir criação, edição, conciliação e recuperação usando PostgreSQL de teste. |
 
-## P1 — completar os fluxos já prototipados
+## P1 — fluxos funcionais
 
-| Item | Resultado que quero | Situação no código | Esforço estimado |
-|---|---|---|---|
-| Comprovantes duráveis | Guardar arquivo em storage apropriado, validar tipo/tamanho no servidor. | Upload e vínculo existem e são persistidos (base64 no snapshot); ainda sem validação de tipo/tamanho nem storage dedicado. | Médio |
-| Relatórios confiáveis | Conferir totais por período/categoria/membro, exportação CSV e impressão/PDF no navegador. | CSV client-side e impressão existem; não há endpoint CSV nem geração server-side de PDF. | Médio |
-| Usabilidade com a tesoureira | Validar linguagem, quantidade de passos, ofertório coletivo e compreensão de erros em celular. | Interface implementada; avaliação de uso da reconstrução ainda pendente. | Médio |
+| Item | Estado | Próxima ação |
+|---|---|---|
+| Comprovantes | Upload, vínculo e download implementados com conteúdo Base64. | Validar tipo e tamanho no servidor e avaliar armazenamento de arquivos dedicado. |
+| Relatórios | Consulta por período e exportação CSV no cliente implementadas. | Validar os totais e a impressão com dados de teste; documentar formatos. |
+| Conciliação | Comparação, pendências e fechamento implementados. | Validar o fluxo com responsáveis pelo fechamento e cenários de divergência. |
+| Usabilidade | Interface implementada; avaliação da versão atual pendente. | Testar em celular e observar o fluxo com a tesouraria. |
 
-## P2 — continuidade e governança
+## P2 — operação e manutenção
 
-| Item | Resultado que quero | Situação | Esforço estimado |
-|---|---|---|---|
-| Perfis e administração de usuários | Definir ciclo de vida de contas e responsabilidades sem usuários fixos no código. | Dois papéis com vínculo por código de espaço; sem gestão completa de contas. | Médio |
-| Backup e recuperação | Definir exportação, periodicidade, responsável e teste de restauração. | Ainda precisa ser implementado e testado com o banco persistente. | Médio |
-| Auditoria consultável | Consultar alterações por usuário, entidade e período. | A trilha existe e é persistida por igreja (dentro do snapshot); não há endpoint dedicado de consulta. | Médio |
-| Acessibilidade | Testar teclado, rótulos, contraste, mensagens e uso em celular com pessoas reais. | Não avaliada formalmente. | Médio |
+| Item | Estado | Próxima ação |
+|---|---|---|
+| Administração de contas | Não implementada integralmente. | Definir responsáveis, desativação de acesso e redefinição de senha. |
+| Backup e restauração | Procedimento ainda não validado. | Definir periodicidade, retenção, responsável e teste de restauração. |
+| Auditoria | Eventos são registrados e persistidos no estado da igreja. | Criar consulta por período, usuário e entidade, com autorização adequada. |
+| Acessibilidade | Não avaliada formalmente. | Testar navegação por teclado, rótulos, contraste e mensagens de erro. |
+| Concorrência de gravação | Estado financeiro é persistido como snapshot JSONB por igreja. | Avaliar estratégia transacional para evitar sobrescrita em gravações simultâneas. |
 
-## Critério para considerar o projeto apto a um piloto
+## Critérios para um piloto controlado
 
-- Lançamentos e comprovantes continuam disponíveis depois de reiniciar o serviço e em mais de uma instância (a persistência existe; falta confirmar no deploy real).
-- Nenhum dado de igreja é acessível sem o código de acesso do espaço.
-- Os papéis são validados no backend e as variáveis de produção estão configuradas.
-- Build, testes e implantação foram executados e verificados no ambiente real.
-- Tesoureira e responsável pelo fechamento conseguem completar o fluxo com dados fictícios e explicar as pendências/diferenças.
+- O ambiente publicado utiliza PostgreSQL e segredo JWT configurados.
+- O fluxo de criação e ingresso em um espaço foi validado com contas distintas.
+- As permissões são verificadas no backend.
+- Lançamentos, comprovantes e conciliações permanecem disponíveis após reinício.
+- Há procedimento de backup e restauração testado.
+- Tesouraria e fechamento concluem os fluxos com dados fictícios.
+- Build, testes e verificações de segurança foram executados e registrados.
 
-## Ordem que pretendo seguir
+## Próxima sequência de trabalho
 
-1. Confirmar variáveis na Vercel e validar o fluxo completo no deploy real (criar espaço, entrar com código, lançar, conciliar, reiniciar e conferir os dados).
-2. Ajustar o que a validação com a tesoureira apontar.
-3. Cobrir o caminho PostgreSQL com banco de teste e revisar dependências vulneráveis.
-4. Rate limit e gestão de contas antes de abrir para mais igrejas.
-5. Backup periódico e avaliação de acessibilidade; só então planejar um piloto controlado.
+1. Validar o ambiente publicado com dados fictícios.
+2. Implementar testes de integração com PostgreSQL.
+3. Corrigir e revisar avisos de dependências.
+4. Adicionar limitação de tentativas de autenticação e gestão de contas.
+5. Definir backup, restauração e política de armazenamento de comprovantes.
+6. Realizar avaliação de usabilidade e acessibilidade antes do piloto.
