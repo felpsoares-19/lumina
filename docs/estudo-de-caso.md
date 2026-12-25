@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Este documento registra uma avaliação exploratória da interface que antecedeu a reconstrução atualmente mantida na branch `main). O registro preserva o contexto que motivou o projeto e os pontos que devem ser reavaliados na interface atual.
+Este documento registra uma avaliação exploratória da interface que antecedeu a reconstrução atualmente mantida na branch `main`. O registro preserva o contexto que motivou o projeto e os pontos que devem ser reavaliados na interface atual.
 
 As observações abaixo não descrevem necessariamente o comportamento da versão atual.
 
